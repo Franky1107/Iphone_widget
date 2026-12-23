@@ -30,7 +30,6 @@ const sayDay = (day, locale, options = { weekday: "short", month: "short", day: 
 
 const NAME = "Sourav";
 // The person's public Pinterest board "Portrait"; the www address is the backup
-const BOARD = "https://in.pinterest.com/souravmallick90/portrait/";
 const FEED = "https://in.pinterest.com/souravmallick90/portrait.rss";
 const BACKUP = "https://www.pinterest.com/souravmallick90/portrait.rss";
 // Which pins are landscape pictures, by image id. They belong to the widget Quote Board, so this one leaves them out
@@ -42,7 +41,6 @@ const isWide = v => v === "landscape" || Math.abs(v) === 90;
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
 const MAX_PINS = 8;          // shortcut: only the 8 newest portrait pins rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
-const PIN_PAGE = /^https:\/\/([a-z]+\.)?pinterest\.com\/[^\s<>"]*$/;   // a tap opens only Pinterest addresses from the feed
 // Big quotes go in the large sizes, which have room for them
 const BIG = [
   ["The only way to do great work is to love what you do.", "Steve Jobs"],
@@ -92,7 +90,7 @@ const pinIndex = (now, skip, n) => (Math.floor(now / SLOT_MS) + (skip | 0)) % n;
 
 widget = {
   layout: 2,
-  initialState: { pins: [], links: [], skip: 0, turns: KNOWN },
+  initialState: { pins: [], skip: 0, turns: KNOWN },
   refreshMinutes: 60,
   async load(ctx) {
     const list = fetch(TURNS).then(x => (x.ok ? x.json() : null)).catch(() => null);   // no list: keep the last one
@@ -100,17 +98,16 @@ widget = {
     if (!r || !r.ok) r = await fetch(BACKUP);
     if (!r.ok) throw new Error("HTTP " + r.status + " for Pinterest board feed: " + (await r.text()).slice(0, 200));
     const xml = await r.text();
-    // each <item> holds the pin's page in <link> and its picture as <img src="https://i.pinimg.com/236x/...">
+    // each <item> holds its picture as <img src="https://i.pinimg.com/236x/...">
     const seen = new Set(), items = [];
     for (const s of xml.split(/<item[\s>]/).slice(1)) {
-      const img = (s.match(IMG) || [])[1], link = ((s.match(/<link>\s*([^<\s]+)\s*<\/link>/) || [])[1] || "").replace(/&amp;/g, "&");
-      if (img && !seen.has(img)) { seen.add(img); items.push({ at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0, img: img.replace(/\/\d+x\//, "/736x/"), link: PIN_PAGE.test(link) ? link : BOARD }); }
+      const img = (s.match(IMG) || [])[1];
+      if (img && !seen.has(img)) { seen.add(img); items.push({ at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0, img: img.replace(/\/\d+x\//, "/736x/") }); }
     }
     if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
     const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
     const kept = items.filter(x => !wide(x)).sort((a, b) => b.at - a.at).slice(0, MAX_PINS);   // the feed is not in date order
     ctx.state.pins = kept.map(x => x.img);
-    ctx.state.links = kept.map(x => x.link);
     ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
   },
   actions: {
@@ -126,15 +123,14 @@ widget = {
   },
   render(ctx) {
     const f = ctx.family, zone = ctx.timeZone, today = dayOf(ctx.now, zone), hour = hourIn(ctx.now, zone), pi = partIndex(hour), p = PARTS[pi];
-    const pins = (Array.isArray(ctx.state.pins) ? ctx.state.pins : []).map((img, i) => ({ img, link: (ctx.state.links ?? [])[i] }));
+    const pins = (Array.isArray(ctx.state.pins) ? ctx.state.pins : []);
     const at = pins.length ? pinIndex(ctx.now, ctx.state.skip, pins.length) : -1;
     // each pin has its own tint, which changes with the pin; with no pin the sky of the hour stays
     const [ground, well] = at >= 0 ? TINTS[at % TINTS.length] : [p.ground, p.well];
     const S = system({ ground, well, ink: "#FFFFFF", gray: "#FFFFFF", muted: "#FFFFFF", accent: p.accent });
     const { t, second, hero, round, root } = S;
     const { padding: _p, ...look } = root;
-    const pin = at >= 0 ? pins[at].img : null;
-    const open = at >= 0 && typeof pins[at].link === "string" && PIN_PAGE.test(pins[at].link) ? pins[at].link : BOARD;
+    const pin = at >= 0 ? pins[at] : null;
     const slot = quoteSlot(today, hour), [big, bigWho] = pick(BIG, slot);
     const weekday = sayDay(today, ctx.locale, { weekday: "long" });
     const greeting = (font, o) => t(p.emoji + " " + p.greet + ", " + NAME, font, "semibold", { ...LEFT, ...o });
@@ -152,14 +148,11 @@ widget = {
       pin ? (f === "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, label: "Pinterest pin" })
         : ZStack({ width: ctx.width, height: ctx.height, align: "center" }, Image(pin, { mode: "fill", width: Math.round(ctx.width * 0.7), height: ctx.height, label: "Pinterest pin" }))) : null,
       ...kids.map(k => k && VStack({ spacing: 0, shadow: col.shadow }, k)));
-    // the date carries the tap: it opens the pin on show in the Pinterest app
-    const go = (content, o = {}) => Link(open, HStack({ spacing: 6, align: "center", minHeight: 32, ...o }, content,
-      Icon("arrow-square-out", { font: 17, color: S.gray, label: "Open in Pinterest" })));
-    const day = go(hero(weekday, sayDay(today, ctx.locale, { month: "short", day: "numeric" }), 34, { minScale: 0.8 }));
+    const day = hero(weekday, sayDay(today, ctx.locale, { month: "short", day: "numeric" }), 34, { minScale: 0.8 });
     if (f === "small") return frame(VStack(col, t(p.emoji + " " + p.greet + ",", 15, "semibold", { minScale: 0.8, ...LEFT }), t(NAME, 15, "semibold", LEFT), gap(4), day));
     if (f === "medium") return frame(VStack(col, inside(greeting(15)), gap(12), inside(day)), next);
 
-    const head = [inside(greeting(17, { padding: { bottom: 6 } }), go(hero(weekday, sayDay(today, ctx.locale, { month: "long", day: "numeric" }), 34, { minScale: 0.8 })))];
+    const head = [inside(greeting(17, { padding: { bottom: 6 } }), hero(weekday, sayDay(today, ctx.locale, { month: "long", day: "numeric" }), 34, { minScale: 0.8 }))];
     const quote = VStack({ align: "leading", spacing: 4, ...LEFT }, t(big, 17, "semibold", { lineLimit: 8, ...LEFT }), second(bigWho, 15, LEFT));
     const earlier = n => VStack({ align: "leading", spacing: 8, ...LEFT }, t("Earlier quotes", 15, "semibold", LEFT),
       Array.from({ length: n }, (_, i) => {
