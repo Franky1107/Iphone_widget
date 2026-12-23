@@ -154,7 +154,7 @@ widget = {
     items.sort((a, b) => b.at - a.at);   // the feed is not in date order
     const own = items.filter(wide), kept = (own.length ? own : items).slice(0, MAX_PINS);   // with no landscape pin on the board: any pin
     const { q, a, date } = (await daily)?.[0] ?? {};
-    if (q && a && a !== "zenquotes.io" && String(q).length <= 200) ctx.state.daily = { day: date ?? quoteDay(ctx.now), text: String(q).trim(), who: String(a).trim().slice(0, 60) };   // its error notes are signed "zenquotes.io", and medium holds 200 letters
+    if (q && a && a !== "zenquotes.io" && String(q).length <= 240) ctx.state.daily = { day: date ?? quoteDay(ctx.now), text: String(q).trim(), who: String(a).trim().slice(0, 60) };   // its error notes are signed "zenquotes.io", and medium holds 240 letters
     ctx.state.pins = kept.map(x => x.img);
     ctx.state.links = kept.map(x => x.link);
     ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
@@ -172,13 +172,12 @@ widget = {
     const { padding: _p, ...look } = root;
     // small has no room for a long quote, so it keeps the short ones
     const daily = f === "small" ? null : ctx.state.daily, [quote, who] = daily ? [daily.text, daily.who] : pick(f === "small" ? QUOTES : BIG, dayOf(ctx.now, zone));
-    // the pin, turned upright if it was saved sideways, in a box as large as the widget
-    const sideways = Math.abs(turn) === 90;
-    const picture = o => Image(pin, { ...(sideways ? { width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 } } : { width: W, height: H }), ...o });
-    // medium: the whole pin, uncut, on its own blurred copy, which shows as a strip at each side; the other sizes: edge to edge
-    const whole = f === "medium";
+    // the pin fills every size edge to edge; one that was saved sideways is turned upright first
+    const picture = Math.abs(turn) === 90
+      ? Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" })
+      : Image(pin, { mode: "fill", width: W, height: H, label: "Pinterest pin" });
     // as large as the quote's length allows
-    const size = f === "small" ? 15 : quote.length > 150 ? 13 : quote.length > 100 ? 15 : quote.length > (whole ? 60 : 80) ? 17 : quote.length > 50 ? 20 : 28;
+    const size = f === "small" ? 15 : quote.length > 150 ? 13 : quote.length > 100 ? 15 : quote.length > 80 ? 17 : quote.length > 50 ? 20 : 28;
     // no box and no tint: 2 dark shadows around the words, one in the other, keep them readable on bright pins
     const shadow = { color: "#000000", radius: 4, x: 0, y: 0 };
     // a tap on the quote opens the pin on show in the Pinterest app
@@ -186,9 +185,8 @@ widget = {
       Link(typeof link === "string" && PIN_PAGE.test(link) ? link : BOARD, t(quote, size, "semibold", { lineLimit: 8, lineGap: size > 15 ? 3 : 0, accentable: true, minHeight: 32, ...LEFT })),
       daily ? Link(CREDIT, HStack({ spacing: 8, height: 32, ...LEFT }, second(who, 15, { minScale: 0.7, ...LEFT }), second("ZenQuotes", 13))) : second(who, f === "small" ? 13 : 15, LEFT)));
     return ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "bottomLeading" },
-      pin && whole ? ZStack({ width: W, height: H, align: "center" }, picture({ mode: "fill", blur: 16, scale: 1.2, label: "Pinterest pin, blurred backdrop" })) : null,
-      pin ? ZStack({ width: W, height: H, align: "center" }, picture({ mode: whole ? "fit" : "fill", label: "Pinterest pin" })) : null,
-      VStack({ align: "leading", spacing: 0, padding: { top: 12, horizontal: whole ? 38 : 20, bottom: daily ? 12 : 20 }, ...FULL, frameAlign: "bottomLeading" }, words));
+      pin ? ZStack({ width: W, height: H, align: "center" }, picture) : null,
+      VStack({ align: "leading", spacing: 0, padding: { top: 16, horizontal: 20, bottom: daily ? 12 : 20 }, ...FULL, frameAlign: "bottomLeading" }, words));
   },
   extraWide: ctx => widget.render(ctx),
 };
