@@ -1,4 +1,4 @@
-# Greeting Sky
+# Daily Board
 
 A greeting, date and quote over pins from a public Pinterest board. It runs in the Claude app on iPhone.
 
@@ -7,7 +7,7 @@ A greeting, date and quote over pins from a public Pinterest board. It runs in t
 | `widget.js`, `widget.json` | Copy of the widget's code. The live version is changed in Claude |
 | `orient.py` | Asks Claude which way up each new pin is |
 | `rotations.json` | The answers, in degrees clockwise. The widget reads this file |
-| `test_orient.py` | Tests: `cd greeting-sky && pytest` |
+| `test_orient.py` | Tests: `cd daily-board && pytest` |
 
 `.github/workflows/pin-orientation.yml` runs `orient.py` every hour. GitHub only runs workflows from that folder, so it can't live here.
 

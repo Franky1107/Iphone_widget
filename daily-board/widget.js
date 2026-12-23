@@ -34,7 +34,7 @@ const BOARD = "https://in.pinterest.com/souravmallick90/post/";
 const FEED = "https://in.pinterest.com/souravmallick90/post.rss";
 const BACKUP = "https://www.pinterest.com/souravmallick90/post.rss";
 // How far each sideways pin is turned, by image id. A GitHub job checks new pins every hour and keeps this list
-const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/greeting-sky/rotations.json";
+const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the list has loaded
 const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes

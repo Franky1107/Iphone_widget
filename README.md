@@ -5,7 +5,7 @@ Home screen widgets for iPhone. No Mac or Xcode needed.
 | Folder | What is in it |
 | --- | --- |
 | [`scriptable-widgets/`](scriptable-widgets) | JavaScript widgets for the [Scriptable](https://scriptable.app) app |
-| [`greeting-sky/`](greeting-sky) | The Greeting Sky widget for the Claude app, and the job that finds its sideways pins |
+| [`daily-board/`](daily-board) | The Daily Board widget for the Claude app, and the job that finds its sideways pins |
 
 ## Scriptable widgets
 
