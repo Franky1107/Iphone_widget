@@ -1,0 +1,18 @@
+# Greeting Sky
+
+A greeting, date and quote over pins from a public Pinterest board. It runs in the Claude app on iPhone.
+
+| File | What it does |
+| --- | --- |
+| `widget.js`, `widget.json` | Copy of the widget's code. The live version is changed in Claude |
+| `orient.py` | Asks Claude which way up each new pin is |
+| `rotations.json` | The answers, in degrees clockwise. The widget reads this file |
+| `test_orient.py` | Tests: `cd greeting-sky && pytest` |
+
+`.github/workflows/pin-orientation.yml` runs `orient.py` every hour. GitHub only runs workflows from that folder, so it can't live here.
+
+## Setup
+
+Add a Claude API key under **Settings → Secrets and variables → Actions** as `ANTHROPIC_API_KEY`.
+
+If a pin is turned the wrong way, change its number in `rotations.json` to `0`, `90` or `-90`.

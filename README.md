@@ -1,18 +1,23 @@
 # iPhone Widgets
 
-Home screen widgets for iPhone, written in JavaScript for the [Scriptable](https://scriptable.app) app. No Mac or Xcode needed.
+Home screen widgets for iPhone. No Mac or Xcode needed.
 
-## Widgets
+| Folder | What is in it |
+| --- | --- |
+| [`scriptable-widgets/`](scriptable-widgets) | JavaScript widgets for the [Scriptable](https://scriptable.app) app |
+| [`greeting-sky/`](greeting-sky) | The Greeting Sky widget for the Claude app, and the job that finds its sideways pins |
+
+## Scriptable widgets
 
 | File | Size | What it shows |
 | --- | --- | --- |
-| `widgets/greeting-widget.js` | Small | Time-of-day greeting and today's date |
-| `widgets/weather-calendar-widget.js` | Large | Current weather, high/low, big date, next calendar events, month grid, 6-day forecast |
-| `widgets/illustrated-weather-widget.js` | Large | Your own picture, big weekday, weather sentence with humidity and wind, city, 4-day forecast |
-| `widgets/year-progress-widget.js` | Medium | One dot per day of the year: past days black, today red, plus days left |
-| `widgets/dot-clock-widget.js` | Small | Weekday, red dot-matrix time, month and day |
-| `widgets/day-progress-widget.js` | Medium | Date, live time, 24 hour bars filled up to now, and % of the day passed |
-| `widgets/photo-widget.js` | Medium | Photos from a Files folder (iCloud Drive → Scriptable → photo-widget), switching about every 15 minutes |
+| `scriptable-widgets/greeting-widget.js` | Small | Time-of-day greeting and today's date |
+| `scriptable-widgets/weather-calendar-widget.js` | Large | Current weather, high/low, big date, next calendar events, month grid, 6-day forecast |
+| `scriptable-widgets/illustrated-weather-widget.js` | Large | Your own picture, big weekday, weather sentence with humidity and wind, city, 4-day forecast |
+| `scriptable-widgets/year-progress-widget.js` | Medium | One dot per day of the year: past days black, today red, plus days left |
+| `scriptable-widgets/dot-clock-widget.js` | Small | Weekday, red dot-matrix time, month and day |
+| `scriptable-widgets/day-progress-widget.js` | Medium | Date, live time, 24 hour bars filled up to now, and % of the day passed |
+| `scriptable-widgets/photo-widget.js` | Medium | Photos from a Files folder (iCloud Drive → Scriptable → photo-widget), switching about every 15 minutes |
 
 Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) using your phone's location.
 

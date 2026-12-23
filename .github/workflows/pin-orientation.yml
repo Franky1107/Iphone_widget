@@ -1,0 +1,26 @@
+name: Check pin orientation
+on:
+  schedule:
+    - cron: "17 * * * *" # hourly
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: pin-orientation
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 greeting-sky/orient.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save new results
+        if: always()
+        run: |
+          git diff --quiet greeting-sky/rotations.json && exit 0
+          git config user.name "Sourav Mallick"
+          git config user.email "${{ github.repository_owner }}@users.noreply.github.com"
+          git commit -m "Update pin rotations" greeting-sky/rotations.json
+          git pull --rebase
+          git push
