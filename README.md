@@ -9,6 +9,8 @@ Home screen widgets for iPhone. No Mac or Xcode needed.
 | [`quote-board/`](quote-board) | Claude app widget: the quote of the day (from [ZenQuotes](https://zenquotes.io/)) over the pins of the "Landscape" board, made for the medium size |
 | [`photo-frame/`](photo-frame) | Claude app widget: the pins of the "Landscape" board with nothing over them |
 
+The final version of the three Claude widgets, and how to go on from it: [`HANDOFF.md`](HANDOFF.md).
+
 ## Scriptable widgets
 
 | File | Size | What it shows |
