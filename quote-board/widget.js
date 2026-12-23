@@ -59,39 +59,80 @@ const QUOTES = [
   ["Fortune favors the bold.", "Latin proverb"],
   ["Well begun is half done.", "Greek proverb"],
 ];
-// Shown from medium up only while the quote of the day has not loaded
+// The quote of the day from medium up: one each day, then the list starts again
 const BIG = [
   ["The only way to do great work is to love what you do.", "Steve Jobs"],
-  ["Programs must be written for people to read, and only incidentally for machines to execute.", "Abelson and Sussman"],
-  ["Any fool can write code that a computer can understand. Good programmers write code that humans can understand.", "Martin Fowler"],
-  ["We are what we repeatedly do. Excellence, then, is not an act, but a habit.", "Will Durant"],
-  ["It is not that we have a short time to live, but that we waste a lot of it.", "Seneca"],
-  ["The impediment to action advances action. What stands in the way becomes the way.", "Marcus Aurelius"],
-  ["Waste no more time arguing about what a good man should be. Be one.", "Marcus Aurelius"],
-  ["If I have seen further it is by standing on the shoulders of Giants.", "Isaac Newton"],
   ["Genius is one percent inspiration and ninety-nine percent perspiration.", "Thomas Edison"],
-  ["Premature optimization is the root of all evil.", "Donald Knuth"],
-  ["Simplicity is prerequisite for reliability.", "Edsger Dijkstra"],
-  ["Make it work, make it right, make it fast.", "Kent Beck"],
+  ["We suffer more often in imagination than in reality.", "Seneca"],
+  ["Nothing in life is to be feared, it is only to be understood.", "Marie Curie"],
+  ["You have a right to your actions, but never to the fruits of your actions.", "Bhagavad Gita"],
+  ["Waste no more time arguing about what a good man should be. Be one.", "Marcus Aurelius"],
+  ["First say to yourself what you would be, and then do what you have to do.", "Epictetus"],
+  ["Chance favors only the prepared mind.", "Louis Pasteur"],
+  ["The first principle is that you must not fool yourself, and you are the easiest person to fool.", "Richard Feynman"],
   ["The unexamined life is not worth living.", "Socrates"],
+  ["Optimism is the faith that leads to achievement.", "Helen Keller"],
+  ["Little strokes fell great oaks.", "Benjamin Franklin"],
+  ["Premature optimization is the root of all evil.", "Donald Knuth"],
+  ["Life is either a daring adventure or nothing.", "Helen Keller"],
+  ["Difficulties strengthen the mind, as labor does the body.", "Seneca"],
+  ["A foolish consistency is the hobgoblin of little minds.", "Ralph Waldo Emerson"],
+  ["Our doubts are traitors, and make us lose the good we oft might win, by fearing to attempt.", "William Shakespeare"],
+  ["Dripping water hollows out stone, not through force but through persistence.", "Ovid"],
+  ["If the implementation is hard to explain, it's a bad idea.", "The Zen of Python"],
+  ["It is not that we have a short time to live, but that we waste a lot of it.", "Seneca"],
+  ["The only thing we have to fear is fear itself.", "Franklin D. Roosevelt"],
+  ["We can only see a short distance ahead, but we can see plenty there that needs to be done.", "Alan Turing"],
+  ["All things are ready, if our minds be so.", "William Shakespeare"],
+  ["Program testing can be used to show the presence of bugs, but never to show their absence.", "Edsger Dijkstra"],
+  ["I have no special talent. I am only passionately curious.", "Albert Einstein"],
+  ["We know what we are, but know not what we may be.", "William Shakespeare"],
+  ["Our greatest glory is not in never falling, but in rising every time we fall.", "Oliver Goldsmith"],
+  ["Action may not always bring happiness, but there is no happiness without action.", "Benjamin Disraeli"],
   ["Diligence is the mother of good luck.", "Benjamin Franklin"],
+  ["If I have seen further it is by standing on the shoulders of Giants.", "Isaac Newton"],
+  ["A journey of a thousand miles begins with a single step.", "Lao Tzu"],
+  ["Simplicity is prerequisite for reliability.", "Edsger Dijkstra"],
+  ["To be great is to be misunderstood.", "Ralph Waldo Emerson"],
+  ["Any fool can write code that a computer can understand. Good programmers write code that humans can understand.", "Martin Fowler"],
+  ["Nothing great was ever achieved without enthusiasm.", "Ralph Waldo Emerson"],
+  ["Life can only be understood backwards; but it must be lived forwards.", "Søren Kierkegaard"],
+  ["Things do not change; we change.", "Henry David Thoreau"],
+  ["Beware of bugs in the above code; I have only proved it correct, not tried it.", "Donald Knuth"],
+  ["Errors should never pass silently.", "The Zen of Python"],
+  ["The soul becomes dyed with the color of its thoughts.", "Marcus Aurelius"],
+  ["The best way to predict the future is to invent it.", "Alan Kay"],
+  ["It is not enough to have a good mind; the main thing is to use it well.", "René Descartes"],
+  ["If you have built castles in the air, your work need not be lost; that is where they should be. Now put the foundations under them.", "Henry David Thoreau"],
+  ["It is not things that disturb us, but our judgments about things.", "Epictetus"],
+  ["The credit belongs to the man who is actually in the arena.", "Theodore Roosevelt"],
+  ["He who has a why to live can bear almost any how.", "Friedrich Nietzsche"],
+  ["They can because they think they can.", "Virgil"],
+  ["Arise, awake, and stop not till the goal is reached.", "Swami Vivekananda"],
+  ["A wise man will make more opportunities than he finds.", "Francis Bacon"],
+  ["Adding manpower to a late software project makes it later.", "Fred Brooks"],
+  ["We are what we repeatedly do. Excellence, then, is not an act, but a habit.", "Will Durant"],
+  ["He who has begun has half done. Dare to be wise; begin!", "Horace"],
+  ["The impediment to action advances action. What stands in the way becomes the way.", "Marcus Aurelius"],
+  ["Make it work, make it right, make it fast.", "Kent Beck"],
+  ["Our life is frittered away by detail. Simplify, simplify.", "Henry David Thoreau"],
+  ["Simplicity does not precede complexity, but follows it.", "Alan Perlis"],
+  ["What do we live for, if it is not to make life less difficult to each other?", "George Eliot"],
+  ["The butterfly counts not months but moments, and has time enough.", "Rabindranath Tagore"],
+  ["Programs must be written for people to read, and only incidentally for machines to execute.", "Abelson and Sussman"],
+  ["Let me not pray to be sheltered from dangers, but to be fearless in facing them.", "Rabindranath Tagore"],
 ];
 // QUOTE_SHIFT moves every day one quote on (asked: "change the quote")
 const QUOTE_SHIFT = 1;
-// The quote of the day, free with a link back. It changes at midnight in US Central time, 11:30 AM in India
-const DAILY = "https://zenquotes.io/api/today", CREDIT = "https://zenquotes.io/";
-const quoteDay = now => new Date(now - 6 * 3600000).toISOString().slice(0, 10);
 const pick = (list, day) => list[(((day + QUOTE_SHIFT) % list.length) + list.length) % list.length];
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const pinIndex = (now, n) => Math.floor(now / SLOT_MS) % n;   // which pin shows
 
 widget = {
   layout: 2,
-  initialState: { pins: [], links: [], turns: KNOWN, daily: null },
+  initialState: { pins: [], links: [], turns: KNOWN },
   refreshMinutes: 60,
   async load(ctx) {
-    // asked once for each day, as the site wants; with no answer the last quote stays until the next hour
-    const daily = ctx.state.daily?.day === quoteDay(ctx.now) ? null : fetch(DAILY).then(x => (x.ok ? x.json() : null)).catch(() => null);
     const list = fetch(TURNS).then(x => (x.ok ? x.json() : null)).catch(() => null);   // no list: keep the last one
     let r = await fetch(FEED).catch(() => null);
     if (!r || !r.ok) r = await fetch(BACKUP);
@@ -107,8 +148,6 @@ widget = {
     const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
     items.sort((a, b) => b.at - a.at);   // the feed is not in date order
     const own = items.filter(wide), kept = (own.length ? own : items).slice(0, MAX_PINS);   // with no landscape pin on the board: any pin
-    const { q, a, date } = (await daily)?.[0] ?? {};
-    if (q && a && a !== "zenquotes.io" && String(q).length <= 240) ctx.state.daily = { day: date ?? quoteDay(ctx.now), text: String(q).trim(), who: String(a).trim().slice(0, 60) };   // its error notes are signed "zenquotes.io", and medium holds 240 letters
     ctx.state.pins = kept.map(x => x.img);
     ctx.state.links = kept.map(x => x.link);
     ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
@@ -125,7 +164,7 @@ widget = {
     const { t, second, root } = system({ ground: "#1B2540", ink: "#FFFFFF", gray: "#FFFFFF", accent: "#FFFFFF" });
     const { padding: _p, ...look } = root;
     // small has no room for a long quote, so it keeps the short ones
-    const daily = f === "small" ? null : ctx.state.daily, [quote, who] = daily ? [daily.text, daily.who] : pick(f === "small" ? QUOTES : BIG, dayOf(ctx.now, zone));
+    const [quote, who] = pick(f === "small" ? QUOTES : BIG, dayOf(ctx.now, zone));
     // the pin fills every size edge to edge; one that was saved sideways is turned upright first
     const picture = Math.abs(turn) === 90
       ? Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" })
@@ -135,12 +174,12 @@ widget = {
     // no box and no tint: 2 dark shadows around the words, one in the other, keep them readable on bright pins
     const shadow = { color: "#000000", radius: 4, x: 0, y: 0 };
     // a tap on the quote opens the pin on show in the Pinterest app
-    const words = VStack({ align: "leading", spacing: 0, ...LEFT, shadow }, VStack({ align: "leading", spacing: daily ? 0 : 4, ...LEFT, shadow },
+    const words = VStack({ align: "leading", spacing: 0, ...LEFT, shadow }, VStack({ align: "leading", spacing: 4, ...LEFT, shadow },
       Link(typeof link === "string" && PIN_PAGE.test(link) ? link : BOARD, t(quote, size, "semibold", { lineLimit: 8, lineGap: size > 15 ? 3 : 0, accentable: true, minHeight: 32, ...LEFT })),
-      daily ? Link(CREDIT, HStack({ spacing: 8, height: 32, ...LEFT }, second(who, 15, { minScale: 0.7, ...LEFT }), second("ZenQuotes", 13))) : second(who, f === "small" ? 13 : 15, LEFT)));
+      second(who, f === "small" ? 13 : 15, LEFT)));
     return ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "bottomLeading" },
       pin ? ZStack({ width: W, height: H, align: "center" }, picture) : null,
-      VStack({ align: "leading", spacing: 0, padding: { top: 16, horizontal: 20, bottom: daily ? 12 : 20 }, ...FULL, frameAlign: "bottomLeading" }, words));
+      VStack({ align: "leading", spacing: 0, padding: { top: 16, horizontal: 20, bottom: 20 }, ...FULL, frameAlign: "bottomLeading" }, words));
   },
   extraWide: ctx => widget.render(ctx),
 };
