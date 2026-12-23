@@ -1,0 +1,36 @@
+{"skill": "1599dc8e.61ee0543", "harness": "1.1", 
+ "name": "Quote Board",
+ "prompt": "Only a quote with who said it, over the landscape pins of my public Pinterest board https://in.pinterest.com/souravmallick90/post/. Made for the medium size. No greeting, no date. Pins that were saved sideways are turned upright, from a list on GitHub. The pin changes every 15 minutes, the quote 4 times a day: at 12 AM, 6 AM, 12 PM and 6 PM. Tapping the quote opens the pin in the Pinterest app.",
+ "look": {
+  "level": 3,
+  "use": "personal",
+  "style": "Quote over the pin",
+  "idea": "A quote over my landscape pin",
+  "hero": "The quote",
+  "archetype": "picture",
+  "palette": "the pin edge to edge, a deep tinted glass card, white ink",
+  "type": "rounded"
+ },
+ "hosts": [
+  "in.pinterest.com",
+  "www.pinterest.com",
+  "i.pinimg.com",
+  "raw.githubusercontent.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  },
+  {
+   "kind": "clock",
+   "origin": "asked",
+   "words": "change the images timing to 15 mins",
+   "every": 15
+  }
+ ]
+}

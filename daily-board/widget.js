@@ -33,33 +33,16 @@ const NAME = "Sourav";
 const BOARD = "https://in.pinterest.com/souravmallick90/post/";
 const FEED = "https://in.pinterest.com/souravmallick90/post.rss";
 const BACKUP = "https://www.pinterest.com/souravmallick90/post.rss";
-// How far each sideways pin is turned, by image id. New pins are added to this list by hand or by a GitHub job
+// Which pins are landscape pictures, by image id. They belong to the widget Quote Board, so this one leaves them out
 const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the list has loaded
 const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
 // In the list: 90 or -90 is a sideways pin, "landscape" one that was saved wide, 0 any other
 const isWide = v => v === "landscape" || Math.abs(v) === 90;
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
-const MAX_PINS = 8;          // shortcut: only the 8 newest pins of each shape rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
+const MAX_PINS = 8;          // shortcut: only the 8 newest portrait pins rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
 const PIN_PAGE = /^https:\/\/([a-z]+\.)?pinterest\.com\/[^\s<>"]*$/;   // a tap opens only Pinterest addresses from the feed
-// Quotes for the small and medium quote box: up to 4 lines there
-const QUOTES = [
-  ["Simplicity is prerequisite for reliability.", "Edsger Dijkstra"],
-  ["Make it work, make it right, make it fast.", "Kent Beck"],
-  ["Knowledge is power.", "Francis Bacon"],
-  ["Real artists ship.", "Steve Jobs"],
-  ["Now is better than never.", "The Zen of Python"],
-  ["Diligence is the mother of good luck.", "Benjamin Franklin"],
-  ["Well done is better than well said.", "Benjamin Franklin"],
-  ["Talk is cheap. Show me the code.", "Linus Torvalds"],
-  ["Fall seven times, stand up eight.", "Japanese proverb"],
-  ["Lost time is never found again.", "Benjamin Franklin"],
-  ["Stay hungry. Stay foolish.", "Steve Jobs"],
-  ["Simple is better than complex.", "The Zen of Python"],
-  ["Fortune favors the bold.", "Latin proverb"],
-  ["Well begun is half done.", "Greek proverb"],
-];
 // Big quotes go in the large sizes, which have room for them
 const BIG = [
   ["The only way to do great work is to love what you do.", "Steve Jobs"],
@@ -83,11 +66,12 @@ const QUOTE_SHIFT = 1;
 const SLOTS = 4, SLOT_HOURS = 24 / SLOTS;
 const quoteSlot = (day, hour) => day * SLOTS + Math.floor(hour / SLOT_HOURS);
 const pick = (list, day) => list[(((day + QUOTE_SHIFT) % list.length) + list.length) % list.length];
-// Same hours as the Scriptable widget: before 12 morning, before 18 afternoon, else evening
+// 5 to 12 morning, to 18 afternoon, to 21 evening, else night
 const PARTS = [
   { name: "Morning", greet: "Good morning", emoji: "☀️", icon: "sun-horizon", ground: "#3A2E5C", well: "#4A3D70", accent: "#FFC66D" },
   { name: "Afternoon", greet: "Good afternoon", emoji: "🌤️", icon: "sun", ground: "#1F4E8C", well: "#2B5E9E", accent: "#FFD98A" },
-  { name: "Evening", greet: "Good evening", emoji: "🌙", icon: "moon-stars", ground: "#1E1E2E", well: "#2E2E44", accent: "#CBA6F7" },
+  { name: "Evening", greet: "Good evening", emoji: "🌆", icon: "moon-stars", ground: "#1E1E2E", well: "#2E2E44", accent: "#CBA6F7" },
+  { name: "Night", greet: "Good night", emoji: "🌙", icon: "moon", ground: "#14141F", well: "#26263A", accent: "#A6B8F7" },
 ];
 // The shade over the pins: 1 deep tint and its lighter box color for each pin, all dark enough for white words
 const TINTS = [
@@ -101,7 +85,7 @@ const TINTS = [
   ["#12343A", "#1F4B52"],   // dark teal
 ];
 const hourIn = (now, zone) => +formatOf("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(new Date(now)) % 24;
-const partIndex = h => (h < 12 ? 0 : h < 18 ? 1 : 2);
+const partIndex = h => (h < 5 || h >= 21 ? 3 : h < 12 ? 0 : h < 18 ? 1 : 2);
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 // which pin shows: the 15-minute slot, moved on by the taps on Next
 const pinIndex = (now, skip, n) => (Math.floor(now / SLOT_MS) + (skip | 0)) % n;
@@ -124,12 +108,10 @@ widget = {
     }
     if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
     const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
-    items.sort((a, b) => b.at - a.at);   // the feed is not in date order
-    // the newest of each shape, so that new tall pins never push out the landscape ones that medium needs
-    const kept = items.filter(x => items.filter(y => wide(y) === wide(x)).indexOf(x) < MAX_PINS);
+    const kept = items.filter(x => !wide(x)).sort((a, b) => b.at - a.at).slice(0, MAX_PINS);   // the feed is not in date order
     ctx.state.pins = kept.map(x => x.img);
     ctx.state.links = kept.map(x => x.link);
-    ctx.state.turns = Object.fromEntries(kept.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
+    ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
   },
   actions: {
     // Next only moves to the following saved pin, with no fetch: on the Home Screen a tap that loads from the web opened the app instead
@@ -144,10 +126,7 @@ widget = {
   },
   render(ctx) {
     const f = ctx.family, zone = ctx.timeZone, today = dayOf(ctx.now, zone), hour = hourIn(ctx.now, zone), pi = partIndex(hour), p = PARTS[pi];
-    const turns = ctx.state.turns ?? KNOWN, every = (Array.isArray(ctx.state.pins) ? ctx.state.pins : []).map((img, i) => ({ img, link: (ctx.state.links ?? [])[i], turn: turns[idOf(img)] }));
-    // medium shows the landscape pins, small the others, the larger sizes the newest of both; with none of a shape, all
-    const own = f === "medium" ? every.filter(x => isWide(x.turn)) : f === "small" ? every.filter(x => !isWide(x.turn)) : [];
-    const pins = own.length ? own : every.slice(0, MAX_PINS);
+    const pins = (Array.isArray(ctx.state.pins) ? ctx.state.pins : []).map((img, i) => ({ img, link: (ctx.state.links ?? [])[i] }));
     const at = pins.length ? pinIndex(ctx.now, ctx.state.skip, pins.length) : -1;
     // each pin has its own tint, which changes with the pin; with no pin the sky of the hour stays
     const [ground, well] = at >= 0 ? TINTS[at % TINTS.length] : [p.ground, p.well];
@@ -156,7 +135,7 @@ widget = {
     const { padding: _p, ...look } = root;
     const pin = at >= 0 ? pins[at].img : null;
     const open = at >= 0 && typeof pins[at].link === "string" && PIN_PAGE.test(pins[at].link) ? pins[at].link : BOARD;
-    const slot = quoteSlot(today, hour), [quote] = pick(QUOTES, slot), [big, bigWho] = pick(BIG, slot);
+    const slot = quoteSlot(today, hour), [big, bigWho] = pick(BIG, slot);
     const weekday = sayDay(today, ctx.locale, { weekday: "long" });
     const greeting = (font, o) => t(p.emoji + " " + p.greet + ", " + NAME, font, "semibold", { ...LEFT, ...o });
     const col = { align: "leading", spacing: 0, padding: 20, ...FULL }, gap = n => Spacer({ minLength: n });
@@ -164,35 +143,24 @@ widget = {
     const d = f === "medium" ? 32 : 36;   // medium: smaller, so it clears the quote box below it
     const next = VStack({ padding: 12 }, round("arrow-right", "Next pin", "next", undefined, { color: S.ink, weight: "bold", width: d, height: d, background: S.well, clip: "circle", hidden: pins.length < 2 }));
     const wide = f !== "small";
-    const shade = { linear: [ground + "E6", ground + "33"], from: wide ? "leading" : "top", to: wide ? "trailing" : "bottom" };
+    // small has words at the top and at the bottom, so its shade is clear in the middle
+    const shade = wide ? { linear: [ground + "E6", ground + "33"], from: "leading", to: "trailing" } : { linear: [ground + "D9", ground + "4D", ground + "D9"], from: "top", to: "bottom" };
     // small: the pin fills the whole widget; medium and up: the pin takes the middle 70% of the width,
     // with its blurred copy as a 15% border at the left and the right
-    // a landscape pin fills every size edge to edge; one that was saved sideways is turned upright first
-    const turn = pin ? pins[at].turn : 0, W = ctx.width, H = ctx.height;
-    const full = () => (turn === "landscape" ? Image(pin, { mode: "fill", width: W, height: H, label: "Pinterest pin" })
-      : Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" }));
     const frame = (...kids) => ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "topTrailing" },
-      pin && !isWide(turn) && f !== "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, blur: 16, scale: 1.2, label: "Pinterest pin, blurred backdrop" }) : null,
-      pin ? (isWide(turn) ? full() : f === "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, label: "Pinterest pin" })
+      pin && f !== "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, blur: 16, scale: 1.2, label: "Pinterest pin, blurred backdrop" }) : null,
+      pin ? (f === "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, label: "Pinterest pin" })
         : ZStack({ width: ctx.width, height: ctx.height, align: "center" }, Image(pin, { mode: "fill", width: Math.round(ctx.width * 0.7), height: ctx.height, label: "Pinterest pin" }))) : null,
       pin ? Rectangle({ fill: shade, width: ctx.width, height: ctx.height }) : null,
       ...kids);
     // the date carries the tap: it opens the pin on show in the Pinterest app
     const go = (content, o = {}) => Link(open, HStack({ spacing: 6, align: "center", minHeight: 32, ...o }, content,
       Icon("arrow-square-out", { font: 17, color: S.gray, label: "Open in Pinterest" })));
-    // the quote box of the sketch: the day's quote fills it; a little see-through, so the pin shows around the words
-    const glass = well + "D9";
-    const quoteCard = (font, margin) => box({ ...LEFT, maxHeight: "infinity", frameAlign: "topLeading", padding: { horizontal: 12, vertical: 10 }, margin, background: glass },
-      t(quote, font, "semibold", { lineLimit: 4, ...LEFT }));
+    const glass = well + "D9";   // a little see-through, so the pin shows around the words
 
-    if (f === "small") return frame(VStack(col,
-      go(t(sayDay(today, ctx.locale), 20, "bold", { minScale: 0.7, accentable: true }), LEFT),
-      Spacer({ minLength: 8, maxHeight: 8 }), quoteCard(13, { horizontal: -4, bottom: -4 })));
-
-    if (f === "medium") return frame(VStack(col, greeting(15), gap(12),
-      HStack({ align: "bottom", spacing: 16 },
-        go(VStack({ width: 120, ...LEFT }, hero(weekday, sayDay(today, ctx.locale, { month: "short", day: "numeric" }), 34, { minScale: 0.8 }))),
-        quoteCard(15, { trailing: -4, bottom: -4 }))), next);
+    const day = go(hero(weekday, sayDay(today, ctx.locale, { month: "short", day: "numeric" }), 34, { minScale: 0.8 }));
+    if (f === "small") return frame(VStack(col, t(p.emoji + " " + p.greet + ",", 15, "semibold", { minScale: 0.8, ...LEFT }), t(NAME, 15, "semibold", LEFT), gap(4), day));
+    if (f === "medium") return frame(VStack(col, greeting(15), gap(12), day), next);
 
     const head = [greeting(17, { padding: { bottom: 6 } }), go(hero(weekday, sayDay(today, ctx.locale, { month: "long", day: "numeric" }), 34, { minScale: 0.8 }))];
     const quoteBox = (margin, radius = 16) => box({ ...LEFT, spacing: 6, cornerRadius: radius, background: glass, margin: { horizontal: -4, ...margin } }, t(big, 17, "semibold", { lineLimit: 5, ...LEFT }), second(bigWho, 15, LEFT));

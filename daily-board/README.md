@@ -1,6 +1,6 @@
 # Daily Board
 
-A greeting, date and quote over pins from a public Pinterest board. It runs in the Claude app on iPhone.
+A greeting and the date over the portrait pins of a public Pinterest board, with a quote in the larger sizes. It runs in the Claude app on iPhone.
 
 | File | What it does |
 | --- | --- |
@@ -17,4 +17,4 @@ Only needed to run the job: add a Claude API key under **Settings → Secrets an
 
 If a pin is turned the wrong way, change its number in `rotations.json` to `0`, `90` or `-90`.
 
-The medium size shows landscape pins (`90`, `-90` or `"landscape"`), small shows the others, larger sizes show both.
+Daily Board shows only portrait pins. Quote Board and Photo Frame show the landscape ones (`90`, `-90` or `"landscape"`).

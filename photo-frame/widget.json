@@ -1,0 +1,36 @@
+{
+ "skill": "1599dc8e.b1886158",
+ "harness": "1.1",
+ "name": "Photo Frame",
+ "prompt": "Make me a widget to show images and it changes after sometime. Don't show next photo time and the change option. Nothing laid over the photo; a small next button. The images are only the landscape pins of my public Pinterest board https://in.pinterest.com/souravmallick90/post/, a new one every hour. Pins that were saved sideways are turned upright, from a list on GitHub.",
+ "look": {
+  "level": 3,
+  "style": "Edge to edge",
+  "idea": "A landscape pin each hour, or on a tap",
+  "hero": "The photo, edge to edge",
+  "archetype": "picture",
+  "palette": "the photo on near black, a small dark round button",
+  "type": "default"
+ },
+ "hosts": [
+  "in.pinterest.com",
+  "www.pinterest.com",
+  "i.pinimg.com",
+  "raw.githubusercontent.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  }
+ ]
+}
