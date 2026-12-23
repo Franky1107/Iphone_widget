@@ -14,6 +14,7 @@ FEED = "https://in.pinterest.com/souravmallick90/post.rss"
 MODEL = "claude-haiku-5-5"
 OUT = Path(__file__).with_name("rotations.json")
 IMAGE = re.compile(r"https://i\.pinimg\.com/\d+x/([0-9a-f/]+/([0-9a-f]{32})\.jpg)")
+# shortcut: a pin saved wide is written as 0, set it to "landscape" by hand; read its size here if the job is turned on
 TURN = {"top": 0, "left": 90, "right": -90, "bottom": 0}  # upside-down art is usually on purpose
 PROMPT = """This picture may have been saved sideways. Which edge of the image, as you see it, \
 is the real top of the scene? Judge by the direction of faces, large figures and readable text. \

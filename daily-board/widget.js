@@ -37,8 +37,10 @@ const BACKUP = "https://www.pinterest.com/souravmallick90/post.rss";
 const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the list has loaded
 const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
+// In the list: 90 or -90 is a sideways pin, "landscape" one that was saved wide, 0 any other
+const isWide = v => v === "landscape" || Math.abs(v) === 90;
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
-const MAX_PINS = 8;          // shortcut: only the 8 newest pins rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
+const MAX_PINS = 8;          // shortcut: only the 8 newest pins of each shape rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
 const PIN_PAGE = /^https:\/\/([a-z]+\.)?pinterest\.com\/[^\s<>"]*$/;   // a tap opens only Pinterest addresses from the feed
 // Quotes for the small and medium quote box: up to 4 lines there
@@ -121,17 +123,18 @@ widget = {
       if (img && !seen.has(img)) { seen.add(img); items.push({ at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0, img: img.replace(/\/\d+x\//, "/736x/"), link: PIN_PAGE.test(link) ? link : BOARD }); }
     }
     if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
-    const newest = items.sort((a, b) => b.at - a.at).slice(0, MAX_PINS);   // the feed is not in date order
-    ctx.state.pins = newest.map(x => x.img);
-    ctx.state.links = newest.map(x => x.link);
-    const turns = await list;
-    if (turns) ctx.state.turns = Object.fromEntries(newest.map(x => idOf(x.img)).filter(id => Math.abs(turns[id]) === 90).map(id => [id, turns[id]]));
+    const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
+    items.sort((a, b) => b.at - a.at);   // the feed is not in date order
+    // the newest of each shape, so that new tall pins never push out the landscape ones that medium needs
+    const kept = items.filter(x => items.filter(y => wide(y) === wide(x)).indexOf(x) < MAX_PINS);
+    ctx.state.pins = kept.map(x => x.img);
+    ctx.state.links = kept.map(x => x.link);
+    ctx.state.turns = Object.fromEntries(kept.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
   },
   actions: {
     // Next only moves to the following saved pin, with no fetch: on the Home Screen a tap that loads from the web opened the app instead
     next(ctx) {
-      const n = Array.isArray(ctx.state.pins) ? ctx.state.pins.length : 0;
-      if (n) ctx.state.skip = ((ctx.state.skip | 0) + 1) % n;
+      ctx.state.skip = (ctx.state.skip | 0) + 1;
     },
   },
   // 1 picture for each 15-minute slot, 3 hours ahead; a reload every hour renews them
@@ -141,15 +144,18 @@ widget = {
   },
   render(ctx) {
     const f = ctx.family, zone = ctx.timeZone, today = dayOf(ctx.now, zone), hour = hourIn(ctx.now, zone), pi = partIndex(hour), p = PARTS[pi];
-    const pins = Array.isArray(ctx.state.pins) ? ctx.state.pins : [], links = Array.isArray(ctx.state.links) ? ctx.state.links : [];
+    const turns = ctx.state.turns ?? KNOWN, every = (Array.isArray(ctx.state.pins) ? ctx.state.pins : []).map((img, i) => ({ img, link: (ctx.state.links ?? [])[i], turn: turns[idOf(img)] }));
+    // medium shows the landscape pins, small the others, the larger sizes the newest of both; with none of a shape, all
+    const own = f === "medium" ? every.filter(x => isWide(x.turn)) : f === "small" ? every.filter(x => !isWide(x.turn)) : [];
+    const pins = own.length ? own : every.slice(0, MAX_PINS);
     const at = pins.length ? pinIndex(ctx.now, ctx.state.skip, pins.length) : -1;
     // each pin has its own tint, which changes with the pin; with no pin the sky of the hour stays
     const [ground, well] = at >= 0 ? TINTS[at % TINTS.length] : [p.ground, p.well];
     const S = system({ ground, well, ink: "#FFFFFF", gray: "#FFFFFFB3", muted: "#FFFFFFA6", accent: p.accent });
     const { t, second, box, hero, round, root } = S;
     const { padding: _p, ...look } = root;
-    const pin = at >= 0 ? pins[at] : null;
-    const open = at >= 0 && typeof links[at] === "string" && PIN_PAGE.test(links[at]) ? links[at] : BOARD;
+    const pin = at >= 0 ? pins[at].img : null;
+    const open = at >= 0 && typeof pins[at].link === "string" && PIN_PAGE.test(pins[at].link) ? pins[at].link : BOARD;
     const slot = quoteSlot(today, hour), [quote] = pick(QUOTES, slot), [big, bigWho] = pick(BIG, slot);
     const weekday = sayDay(today, ctx.locale, { weekday: "long" });
     const greeting = (font, o) => t(p.emoji + " " + p.greet + ", " + NAME, font, "semibold", { ...LEFT, ...o });
@@ -161,12 +167,13 @@ widget = {
     const shade = { linear: [ground + "E6", ground + "33"], from: wide ? "leading" : "top", to: wide ? "trailing" : "bottom" };
     // small: the pin fills the whole widget; medium and up: the pin takes the middle 70% of the width,
     // with its blurred copy as a 15% border at the left and the right
-    // a sideways pin is turned upright; it is then a landscape picture and fills every size edge to edge
-    const turn = pin ? (ctx.state.turns ?? KNOWN)[idOf(pin)] : 0, W = ctx.width, H = ctx.height;
-    const turned = () => Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" });
+    // a landscape pin fills every size edge to edge; one that was saved sideways is turned upright first
+    const turn = pin ? pins[at].turn : 0, W = ctx.width, H = ctx.height;
+    const full = () => (turn === "landscape" ? Image(pin, { mode: "fill", width: W, height: H, label: "Pinterest pin" })
+      : Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" }));
     const frame = (...kids) => ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "topTrailing" },
-      pin && !turn && f !== "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, blur: 16, scale: 1.2, label: "Pinterest pin, blurred backdrop" }) : null,
-      pin ? (turn ? turned() : f === "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, label: "Pinterest pin" })
+      pin && !isWide(turn) && f !== "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, blur: 16, scale: 1.2, label: "Pinterest pin, blurred backdrop" }) : null,
+      pin ? (isWide(turn) ? full() : f === "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, label: "Pinterest pin" })
         : ZStack({ width: ctx.width, height: ctx.height, align: "center" }, Image(pin, { mode: "fill", width: Math.round(ctx.width * 0.7), height: ctx.height, label: "Pinterest pin" }))) : null,
       pin ? Rectangle({ fill: shade, width: ctx.width, height: ctx.height }) : null,
       ...kids);
