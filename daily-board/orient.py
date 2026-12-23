@@ -1,4 +1,4 @@
-"""Find sideways pins on a public Pinterest board and record how far to turn them.
+"""Find sideways pins on public Pinterest boards and record how far to turn them.
 
 Writes rotations.json: {"<image id>": degrees clockwise}. The iPhone widget reads it.
 Each pin is judged once; delete its line to have it judged again, or edit the number by hand.
@@ -10,7 +10,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-FEED = "https://in.pinterest.com/souravmallick90/post.rss"
+FEEDS = [f"https://in.pinterest.com/souravmallick90/{board}.rss" for board in ("post", "landscape")]
 MODEL = "claude-haiku-5-5"
 OUT = Path(__file__).with_name("rotations.json")
 IMAGE = re.compile(r"https://i\.pinimg\.com/\d+x/([0-9a-f/]+/([0-9a-f]{32})\.jpg)")
@@ -52,7 +52,7 @@ def ask_claude(image):
 
 def main():
     done = json.loads(OUT.read_text())
-    found = pins(get(FEED).decode())
+    found = pins("".join(get(feed).decode() for feed in FEEDS))
     if not found:
         raise SystemExit("No pins in the feed: Pinterest may be blocking this server or the feed changed.")
     try:

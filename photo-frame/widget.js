@@ -3,8 +3,8 @@ const HOUR = 3600000, MAX_PINS = 8;
 const off = now => new Date(now).getTimezoneOffset() * 60000;
 const slotOf = now => Math.floor((now - off(now)) / HOUR);   // local hour number: the photo changes on the hour
 const startOf = (slot, now) => slot * HOUR + off(now);
-const FEED = "https://in.pinterest.com/souravmallick90/post.rss";
-const BACKUP = "https://www.pinterest.com/souravmallick90/post.rss";
+const FEED = "https://in.pinterest.com/souravmallick90/landscape.rss";
+const BACKUP = "https://www.pinterest.com/souravmallick90/landscape.rss";
 // Which pins are landscape pictures, by image id: 90 or -90 is saved sideways and turned upright here, "landscape" was saved wide
 const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const isWide = v => v === "landscape" || Math.abs(v) === 90;

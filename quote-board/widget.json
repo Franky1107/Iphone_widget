@@ -2,7 +2,7 @@
  "skill": "1599dc8e.f888074f",
  "harness": "1.1",
  "name": "Quote Board",
- "prompt": "Only a quote with who said it, over the landscape pins of my public Pinterest board https://in.pinterest.com/souravmallick90/post/. Made for the medium size, with longer quotes that fill it. No box and no tint: the words stand straight on the pin, with a soft shadow. No greeting, no date. Pins that were saved sideways are turned upright, from a list on GitHub. The pin changes every 15 minutes, and the quote is a new quote of the day from the web (ZenQuotes, with its credit link). Tapping the quote opens the pin in the Pinterest app.",
+ "prompt": "Only a quote with who said it, over the pins of my public Pinterest board "Landscape" https://in.pinterest.com/souravmallick90/landscape/. Made for the medium size, with longer quotes that fill it. No box and no tint: the words stand straight on the pin, with a soft shadow. No greeting, no date. Pins that were saved sideways are turned upright, from a list on GitHub. The pin changes every 15 minutes, and the quote is a new quote of the day from the web (ZenQuotes, with its credit link). Tapping the quote opens the pin in the Pinterest app.",
  "look": {
   "level": 3,
   "use": "personal",

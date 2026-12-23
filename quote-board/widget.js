@@ -28,10 +28,10 @@ const dayOf = (when, zone) => {
 const partsOf = day => { const d = new Date(day * DAY); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, n: d.getUTCDate(), weekday: d.getUTCDay() }; };
 const sayDay = (day, locale, options = { weekday: "short", month: "short", day: "numeric" }) => formatOf(locale, { ...options, timeZone: "UTC" }).format(new Date(day * DAY));
 
-// The person's public Pinterest board "post"; the www address is the backup
-const BOARD = "https://in.pinterest.com/souravmallick90/post/";
-const FEED = "https://in.pinterest.com/souravmallick90/post.rss";
-const BACKUP = "https://www.pinterest.com/souravmallick90/post.rss";
+// The person's public Pinterest board "Landscape"; the www address is the backup
+const BOARD = "https://in.pinterest.com/souravmallick90/landscape/";
+const FEED = "https://in.pinterest.com/souravmallick90/landscape.rss";
+const BACKUP = "https://www.pinterest.com/souravmallick90/landscape.rss";
 // How far each sideways pin is turned, by image id. New pins are added to this list by hand or by a GitHub job
 const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the list has loaded
