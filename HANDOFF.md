@@ -1,6 +1,6 @@
 # Claude widgets: final version, 24 December 2026
 
-Git tag: `widgets-final-v1`. Any later change starts from here. Read this first in a new chat.
+Final code: commit `da43528`. Any later change starts from here. Read this first in a new chat.
 
 ## Live widgets
 
