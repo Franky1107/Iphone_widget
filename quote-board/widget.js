@@ -42,7 +42,7 @@ const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 mi
 const MAX_PINS = 8;          // shortcut: only the 8 newest landscape pins rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
 const PIN_PAGE = /^https:\/\/([a-z]+\.)?pinterest\.com\/[^\s<>"]*$/;   // a tap opens only Pinterest addresses from the feed
-// Short quotes for small and medium, so that the pin stays in view
+// Short quotes for small
 const QUOTES = [
   ["Simplicity is prerequisite for reliability.", "Edsger Dijkstra"],
   ["Make it work, make it right, make it fast.", "Kent Beck"],
@@ -59,7 +59,7 @@ const QUOTES = [
   ["Fortune favors the bold.", "Latin proverb"],
   ["Well begun is half done.", "Greek proverb"],
 ];
-// Big quotes go in the large sizes, which have room for them
+// Shown from medium up only while the quote of the day has not loaded
 const BIG = [
   ["The only way to do great work is to love what you do.", "Steve Jobs"],
   ["Programs must be written for people to read, and only incidentally for machines to execute.", "Abelson and Sussman"],
@@ -78,30 +78,20 @@ const BIG = [
 ];
 // QUOTE_SHIFT moves every day one quote on (asked: "change the quote")
 const QUOTE_SHIFT = 1;
-// 4 quotes a day: a new one at 12 AM, 6 AM, 12 PM and 6 PM, in the phone's time zone
-const SLOTS = 4, SLOT_HOURS = 24 / SLOTS;
-const quoteSlot = (day, hour) => day * SLOTS + Math.floor(hour / SLOT_HOURS);
+// The quote of the day, free with a link back. It changes at midnight in US Central time, 11:30 AM in India
+const DAILY = "https://zenquotes.io/api/today", CREDIT = "https://zenquotes.io/";
+const quoteDay = now => new Date(now - 6 * 3600000).toISOString().slice(0, 10);
 const pick = (list, day) => list[(((day + QUOTE_SHIFT) % list.length) + list.length) % list.length];
-// The shade over the pins: 1 deep tint and its lighter box color for each pin, all dark enough for white words
-const TINTS = [
-  ["#2D1B4E", "#3E2A66"],   // violet
-  ["#0F3B57", "#1C4F70"],   // ocean blue
-  ["#3D1F2B", "#55303F"],   // wine
-  ["#1F3A2B", "#2E5040"],   // forest
-  ["#3A2A12", "#52401F"],   // amber brown
-  ["#1B2540", "#2A3659"],   // midnight
-  ["#40213A", "#5A3352"],   // plum
-  ["#12343A", "#1F4B52"],   // dark teal
-];
-const hourIn = (now, zone) => +formatOf("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(new Date(now)) % 24;
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const pinIndex = (now, n) => Math.floor(now / SLOT_MS) % n;   // which pin shows
 
 widget = {
   layout: 2,
-  initialState: { pins: [], links: [], turns: KNOWN },
+  initialState: { pins: [], links: [], turns: KNOWN, daily: null },
   refreshMinutes: 60,
   async load(ctx) {
+    // asked once for each day, as the site wants; with no answer the last quote stays until the next hour
+    const daily = ctx.state.daily?.day === quoteDay(ctx.now) ? null : fetch(DAILY).then(x => (x.ok ? x.json() : null)).catch(() => null);
     const list = fetch(TURNS).then(x => (x.ok ? x.json() : null)).catch(() => null);   // no list: keep the last one
     let r = await fetch(FEED).catch(() => null);
     if (!r || !r.ok) r = await fetch(BACKUP);
@@ -117,6 +107,8 @@ widget = {
     const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
     items.sort((a, b) => b.at - a.at);   // the feed is not in date order
     const own = items.filter(wide), kept = (own.length ? own : items).slice(0, MAX_PINS);   // with no landscape pin on the board: any pin
+    const { q, a, date } = (await daily)?.[0] ?? {};
+    if (q && a && a !== "zenquotes.io" && String(q).length <= 240) ctx.state.daily = { day: date ?? quoteDay(ctx.now), text: String(q).trim(), who: String(a).trim().slice(0, 60) };   // its error notes are signed "zenquotes.io", and medium holds 240 letters
     ctx.state.pins = kept.map(x => x.img);
     ctx.state.links = kept.map(x => x.link);
     ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
@@ -130,24 +122,25 @@ widget = {
     const f = ctx.family, zone = ctx.timeZone, W = ctx.width, H = ctx.height, turns = ctx.state.turns ?? KNOWN;
     const pins = Array.isArray(ctx.state.pins) ? ctx.state.pins : [], at = pins.length ? pinIndex(ctx.now, pins.length) : -1;
     const pin = at >= 0 ? pins[at] : null, turn = pin ? turns[idOf(pin)] : 0, link = (ctx.state.links ?? [])[at];
-    const [ground, well] = TINTS[Math.max(at, 0) % TINTS.length];   // each pin has its own tint
-    const { t, second, box, root } = system({ ground, well, ink: "#FFFFFF", gray: "#FFFFFFB3", muted: "#FFFFFFA6", accent: "#FFFFFF" });
+    const { t, second, root } = system({ ground: "#1B2540", ink: "#FFFFFF", gray: "#FFFFFF", accent: "#FFFFFF" });
     const { padding: _p, ...look } = root;
-    const short = f === "small" || f === "medium", slot = quoteSlot(dayOf(ctx.now, zone), hourIn(ctx.now, zone));
-    const [quote, who] = pick(short ? QUOTES : BIG, slot);
+    // small has no room for a long quote, so it keeps the short ones
+    const daily = f === "small" ? null : ctx.state.daily, [quote, who] = daily ? [daily.text, daily.who] : pick(f === "small" ? QUOTES : BIG, dayOf(ctx.now, zone));
     // the pin fills every size edge to edge; one that was saved sideways is turned upright first
     const picture = Math.abs(turn) === 90
       ? Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" })
       : Image(pin, { mode: "fill", width: W, height: H, label: "Pinterest pin" });
-    const size = f === "small" ? 13 : f === "medium" ? 17 : 20;
+    // as large as the quote's length allows
+    const size = f === "small" ? 15 : quote.length > 150 ? 13 : quote.length > 100 ? 15 : quote.length > 80 ? 17 : quote.length > 50 ? 20 : 28;
+    // no box and no tint: 2 dark shadows around the words, one in the other, keep them readable on bright pins
+    const shadow = { color: "#000000", radius: 4, x: 0, y: 0 };
     // a tap on the quote opens the pin on show in the Pinterest app
-    const card = Link(typeof link === "string" && PIN_PAGE.test(link) ? link : BOARD,
-      box({ ...LEFT, padding: { horizontal: 12, vertical: 10 }, background: well + "D9" },
-        t(quote, size, "semibold", { lineLimit: 6, accentable: true, ...LEFT }), second(who, short ? 13 : 15, LEFT)));
+    const words = VStack({ align: "leading", spacing: 0, ...LEFT, shadow }, VStack({ align: "leading", spacing: daily ? 0 : 4, ...LEFT, shadow },
+      Link(typeof link === "string" && PIN_PAGE.test(link) ? link : BOARD, t(quote, size, "semibold", { lineLimit: 8, lineGap: size > 15 ? 3 : 0, accentable: true, minHeight: 32, ...LEFT })),
+      daily ? Link(CREDIT, HStack({ spacing: 8, height: 32, ...LEFT }, second(who, 15, { minScale: 0.7, ...LEFT }), second("ZenQuotes", 13))) : second(who, f === "small" ? 13 : 15, LEFT)));
     return ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "bottomLeading" },
       pin ? ZStack({ width: W, height: H, align: "center" }, picture) : null,
-      pin ? Rectangle({ fill: { linear: [ground + "1A", ground + "99"], from: "top", to: "bottom" }, width: W, height: H }) : null,
-      VStack({ align: "leading", spacing: 0, padding: 16, ...FULL, frameAlign: "bottomLeading" }, card));
+      VStack({ align: "leading", spacing: 0, padding: { top: 16, horizontal: 20, bottom: daily ? 12 : 20 }, ...FULL, frameAlign: "bottomLeading" }, words));
   },
   extraWide: ctx => widget.render(ctx),
 };

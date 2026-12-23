@@ -73,7 +73,7 @@ const PARTS = [
   { name: "Evening", greet: "Good evening", emoji: "🌆", icon: "moon-stars", ground: "#1E1E2E", well: "#2E2E44", accent: "#CBA6F7" },
   { name: "Night", greet: "Good night", emoji: "🌙", icon: "moon", ground: "#14141F", well: "#26263A", accent: "#A6B8F7" },
 ];
-// The shade over the pins: 1 deep tint and its lighter box color for each pin, all dark enough for white words
+// 1 deep color and its lighter twin for each pin, for the Next button. Nothing tints the pin itself
 const TINTS = [
   ["#2D1B4E", "#3E2A66"],   // violet
   ["#0F3B57", "#1C4F70"],   // ocean blue
@@ -130,51 +130,48 @@ widget = {
     const at = pins.length ? pinIndex(ctx.now, ctx.state.skip, pins.length) : -1;
     // each pin has its own tint, which changes with the pin; with no pin the sky of the hour stays
     const [ground, well] = at >= 0 ? TINTS[at % TINTS.length] : [p.ground, p.well];
-    const S = system({ ground, well, ink: "#FFFFFF", gray: "#FFFFFFB3", muted: "#FFFFFFA6", accent: p.accent });
-    const { t, second, box, hero, round, root } = S;
+    const S = system({ ground, well, ink: "#FFFFFF", gray: "#FFFFFF", muted: "#FFFFFF", accent: p.accent });
+    const { t, second, hero, round, root } = S;
     const { padding: _p, ...look } = root;
     const pin = at >= 0 ? pins[at].img : null;
     const open = at >= 0 && typeof pins[at].link === "string" && PIN_PAGE.test(pins[at].link) ? pins[at].link : BOARD;
     const slot = quoteSlot(today, hour), [big, bigWho] = pick(BIG, slot);
     const weekday = sayDay(today, ctx.locale, { weekday: "long" });
     const greeting = (font, o) => t(p.emoji + " " + p.greet + ", " + NAME, font, "semibold", { ...LEFT, ...o });
-    const col = { align: "leading", spacing: 0, padding: 20, ...FULL }, gap = n => Spacer({ minLength: n });
+    const col = { align: "leading", spacing: 0, padding: 20, ...FULL, shadow: { color: "#000000", radius: 4, x: 0, y: 0 } }, gap = n => Spacer({ minLength: n });
+    const side = Math.round(ctx.width * 0.15) + 12, inside = (...kids) => VStack({ align: "leading", spacing: 0, ...LEFT, padding: { horizontal: side - 20 } }, ...kids);
     // Next: a solid round button, so that its whole circle takes the tap, not only the thin arrow lines
-    const d = f === "medium" ? 32 : 36;   // medium: smaller, so it clears the quote box below it
+    const d = f === "medium" ? 32 : 36;
     const next = VStack({ padding: 12 }, round("arrow-right", "Next pin", "next", undefined, { color: S.ink, weight: "bold", width: d, height: d, background: S.well, clip: "circle", hidden: pins.length < 2 }));
     const wide = f !== "small";
-    // small has words at the top and at the bottom, so its shade is clear in the middle
-    const shade = wide ? { linear: [ground + "E6", ground + "33"], from: "leading", to: "trailing" } : { linear: [ground + "D9", ground + "4D", ground + "D9"], from: "top", to: "bottom" };
+    // nothing lies over the pin: a dark shadow around the words alone keeps them readable on bright pins
     // small: the pin fills the whole widget; medium and up: the pin takes the middle 70% of the width,
     // with its blurred copy as a 15% border at the left and the right
     const frame = (...kids) => ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "topTrailing" },
       pin && f !== "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, blur: 16, scale: 1.2, label: "Pinterest pin, blurred backdrop" }) : null,
       pin ? (f === "small" ? Image(pin, { mode: "fill", width: ctx.width, height: ctx.height, label: "Pinterest pin" })
         : ZStack({ width: ctx.width, height: ctx.height, align: "center" }, Image(pin, { mode: "fill", width: Math.round(ctx.width * 0.7), height: ctx.height, label: "Pinterest pin" }))) : null,
-      pin ? Rectangle({ fill: shade, width: ctx.width, height: ctx.height }) : null,
-      ...kids);
+      ...kids.map(k => k && VStack({ spacing: 0, shadow: col.shadow }, k)));
     // the date carries the tap: it opens the pin on show in the Pinterest app
     const go = (content, o = {}) => Link(open, HStack({ spacing: 6, align: "center", minHeight: 32, ...o }, content,
       Icon("arrow-square-out", { font: 17, color: S.gray, label: "Open in Pinterest" })));
-    const glass = well + "D9";   // a little see-through, so the pin shows around the words
-
     const day = go(hero(weekday, sayDay(today, ctx.locale, { month: "short", day: "numeric" }), 34, { minScale: 0.8 }));
     if (f === "small") return frame(VStack(col, t(p.emoji + " " + p.greet + ",", 15, "semibold", { minScale: 0.8, ...LEFT }), t(NAME, 15, "semibold", LEFT), gap(4), day));
-    if (f === "medium") return frame(VStack(col, greeting(15), gap(12), day), next);
+    if (f === "medium") return frame(VStack(col, inside(greeting(15)), gap(12), inside(day)), next);
 
-    const head = [greeting(17, { padding: { bottom: 6 } }), go(hero(weekday, sayDay(today, ctx.locale, { month: "long", day: "numeric" }), 34, { minScale: 0.8 }))];
-    const quoteBox = (margin, radius = 16) => box({ ...LEFT, spacing: 6, cornerRadius: radius, background: glass, margin: { horizontal: -4, ...margin } }, t(big, 17, "semibold", { lineLimit: 5, ...LEFT }), second(bigWho, 15, LEFT));
-    const earlier = n => VStack({ align: "leading", spacing: 10, ...LEFT }, t("Earlier quotes", 15, "semibold", LEFT),
+    const head = [inside(greeting(17, { padding: { bottom: 6 } }), go(hero(weekday, sayDay(today, ctx.locale, { month: "long", day: "numeric" }), 34, { minScale: 0.8 })))];
+    const quote = VStack({ align: "leading", spacing: 4, ...LEFT }, t(big, 17, "semibold", { lineLimit: 8, ...LEFT }), second(bigWho, 15, LEFT));
+    const earlier = n => VStack({ align: "leading", spacing: 8, ...LEFT }, t("Earlier quotes", 15, "semibold", LEFT),
       Array.from({ length: n }, (_, i) => {
         const s = slot - i - 1, day = Math.floor(s / SLOTS), at = formatOf(ctx.locale, { hour: "numeric", timeZone: "UTC" }).format(new Date((s - day * SLOTS) * SLOT_HOURS * 3600000));
-        return second(sayDay(day, ctx.locale) + ", " + at + " · " + pick(BIG, s)[0], 13, { lineLimit: 4, ...LEFT });
+        return second(sayDay(day, ctx.locale) + ", " + at + " · " + pick(BIG, s)[0], 13, { lineLimit: 6, ...LEFT });
       }));
 
-    if (f === "extraWide") return frame(HStack({ align: "top", spacing: 32, padding: 20, ...FULL },
-      VStack({ align: "leading", spacing: 0, ...FULL }, ...head, gap(16), quoteBox({ bottom: -4 })),
-      VStack({ align: "leading", spacing: 0, ...FULL, frameAlign: "topLeading", padding: { top: 40 } }, earlier(3))), next);
-    if (f === "extraLarge") return frame(VStack(col, ...head, gap(16), quoteBox({}), gap(16), earlier(3)), next);
-    return frame(VStack(col, ...head, gap(16), quoteBox({ bottom: -4 })), next);
+    if (f === "extraWide") return frame(HStack({ align: "top", spacing: 32, padding: 20, ...FULL, shadow: col.shadow },
+      VStack({ align: "leading", spacing: 0, ...FULL, padding: { leading: side - 20 } }, greeting(17, { padding: { bottom: 6 } }), day, gap(16), quote),
+      VStack({ align: "leading", spacing: 0, ...FULL, frameAlign: "topLeading", padding: { top: 40, trailing: side - 20 } }, earlier(2))), next);
+    if (f === "extraLarge") return frame(VStack(col, ...head, gap(16), inside(quote), gap(16), inside(earlier(2))), next);
+    return frame(VStack(col, ...head, gap(16), inside(quote)), next);
   },
   extraWide: ctx => widget.render(ctx),
   leftOut: { small: ["next"] },
