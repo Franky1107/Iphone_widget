@@ -195,18 +195,19 @@ widget = {
     // no box and no tint: 2 dark shadows around the words, one in the other, keep them readable on bright pins
     const shadow = { color: "#000000", radius: 4, x: 0, y: 0 };
     // a tap on the quote opens the pin on show in the Pinterest app
-    const button = (action, icon, label, hidden) => Button({ action, hidden }, Icon(icon, { label, font: 17, weight: "bold", color: "#FFFFFF", width: 32, height: 32, background: "#3A4666", clip: "circle" }));
-    const nextQuote = button("nextQuote", "quotes", "Next quote"), nextPin = button("nextPin", "image", "Next picture", pins.length < 2);
+    // buttons with no look of their own: 0.2% black, since a fully clear fill may take no tap.
+    const button = (action, label, props, ...inner) => Button({ action, label, height: 36, background: { color: "#000000", opacity: 0.002 }, ...props }, ...inner);
     const author = second(who, f === "small" ? 13 : 14, { lineLimit: f === "small" ? 1 : 2, lineGap: 0, minScale: 0.7, ...LEFT });
     const words = VStack({ align: "leading", spacing: 0, ...LEFT, shadow }, VStack({ align: "leading", spacing: f === "small" ? 0 : 6, ...LEFT, shadow },
       Link(typeof link === "string" && PIN_PAGE.test(link) ? link : BOARD, t(quote, size, "semibold", { lineLimit: 8, lineGap: size > 15 ? 3 : 0, minScale: 0.8, accentable: true, minHeight: 32, ...LEFT })),
-      // the quote's button at the left, the picture's at the right
-      f === "small" ? author : HStack({ spacing: 10, height: 32, ...LEFT }, nextQuote,
-        web ? Link(CREDIT, HStack({ spacing: 8, height: 32, ...LEFT }, author, second("ZenQuotes", 13))) : author,
-        nextPin)));
+      // left: the author's name changes the quote. Right: the empty corner changes the picture
+      f === "small" ? author : HStack({ spacing: 8, height: 36, align: "top", ...LEFT },
+        button("nextQuote", "Next quote", { width: Math.round((W - 40) * 0.42) }, VStack({ height: 36, padding: { bottom: 4 }, ...LEFT }, author)),
+        web ? Link(CREDIT, VStack({ height: 36, padding: { bottom: 4 } }, second("ZenQuotes", 13))) : null,
+        button("nextPin", "Next picture", { maxWidth: "infinity", hidden: pins.length < 2 }, Rectangle({ fill: { color: "#000000", opacity: 0.002 }, maxWidth: "infinity", height: 36 })))));
     return ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "bottomLeading" },
       pin ? ZStack({ width: W, height: H, align: "center" }, picture) : null,
-      VStack({ align: "leading", spacing: 0, padding: { top: 12, horizontal: 20, bottom: f === "small" ? 20 : 12 }, ...FULL, frameAlign: "bottomLeading" }, words));
+      VStack({ align: "leading", spacing: 0, padding: { top: 12, horizontal: 20, bottom: f === "small" ? 20 : 8 }, ...FULL, frameAlign: "bottomLeading" }, words));
   },
   extraWide: ctx => widget.render(ctx),
   leftOut: { small: ["nextQuote", "nextPin"] },   // no room there beside the quote
