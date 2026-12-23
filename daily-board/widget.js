@@ -29,10 +29,10 @@ const partsOf = day => { const d = new Date(day * DAY); return { year: d.getUTCF
 const sayDay = (day, locale, options = { weekday: "short", month: "short", day: "numeric" }) => formatOf(locale, { ...options, timeZone: "UTC" }).format(new Date(day * DAY));
 
 const NAME = "Sourav";
-// The person's public Pinterest board "post"; the www address is the backup
-const BOARD = "https://in.pinterest.com/souravmallick90/post/";
-const FEED = "https://in.pinterest.com/souravmallick90/post.rss";
-const BACKUP = "https://www.pinterest.com/souravmallick90/post.rss";
+// The person's public Pinterest board "Portrait"; the www address is the backup
+const BOARD = "https://in.pinterest.com/souravmallick90/portrait/";
+const FEED = "https://in.pinterest.com/souravmallick90/portrait.rss";
+const BACKUP = "https://www.pinterest.com/souravmallick90/portrait.rss";
 // Which pins are landscape pictures, by image id. They belong to the widget Quote Board, so this one leaves them out
 const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the list has loaded

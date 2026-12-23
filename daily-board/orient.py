@@ -10,7 +10,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-FEEDS = [f"https://in.pinterest.com/souravmallick90/{board}.rss" for board in ("post", "landscape")]
+FEEDS = [f"https://in.pinterest.com/souravmallick90/{board}.rss" for board in ("portrait", "landscape")]
 MODEL = "claude-haiku-5-5"
 OUT = Path(__file__).with_name("rotations.json")
 IMAGE = re.compile(r"https://i\.pinimg\.com/\d+x/([0-9a-f/]+/([0-9a-f]{32})\.jpg)")

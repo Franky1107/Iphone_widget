@@ -1,8 +1,8 @@
 {
- "skill": "1599dc8e.b1886158",
+ "skill": "1599dc8e.841ce821",
  "harness": "1.1",
  "name": "Photo Frame",
- "prompt": "Make me a widget to show images and it changes after sometime. Don't show next photo time and the change option. Nothing laid over the photo; a small next button. The images are only the pins of my public Pinterest board "Landscape" https://in.pinterest.com/souravmallick90/landscape/, a new one every hour. Pins that were saved sideways are turned upright, from a list on GitHub.",
+ "prompt": "Make me a widget to show images and it changes after sometime. Don't show next photo time and the change option. Nothing laid over the photo; a small next button. The images are only the pins of my public Pinterest board Landscape https://in.pinterest.com/souravmallick90/landscape/, a new one every hour. Pins that were saved sideways are turned upright, from a list on GitHub.",
  "look": {
   "level": 3,
   "style": "Edge to edge",

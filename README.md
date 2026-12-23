@@ -5,7 +5,7 @@ Home screen widgets for iPhone. No Mac or Xcode needed.
 | Folder | What is in it |
 | --- | --- |
 | [`scriptable-widgets/`](scriptable-widgets) | JavaScript widgets for the [Scriptable](https://scriptable.app) app |
-| [`daily-board/`](daily-board) | Claude app widget: greeting and date over portrait pins. Also holds the list of sideways and landscape pins that all three use |
+| [`daily-board/`](daily-board) | Claude app widget: greeting and date over the pins of the "Portrait" board. Also holds the list of sideways and landscape pins that all three use |
 | [`quote-board/`](quote-board) | Claude app widget: the quote of the day (from [ZenQuotes](https://zenquotes.io/)) over the pins of the "Landscape" board, made for the medium size |
 | [`photo-frame/`](photo-frame) | Claude app widget: the pins of the "Landscape" board with nothing over them |
 
