@@ -8,6 +8,7 @@ const BACKUP = "https://www.pinterest.com/souravmallick90/landscape.rss";
 // Which pins are landscape pictures, by image id: 90 or -90 is saved sideways and turned upright here, "landscape" was saved wide
 const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
 const isWide = v => v === "landscape" || Math.abs(v) === 90;
+const NEW_PIN = -90;         // a pin that is not in the list yet: nearly all on this board lie this way. The list corrects the others
 const IMG = /src=(?:"|&quot;)https:\/\/i\.pinimg\.com\/\d+x\/([0-9a-f/]+\/([0-9a-f]{32})\.jpg)/;
 
 widget = {
@@ -23,7 +24,7 @@ widget = {
     if (!turns) throw new Error("The list of landscape pins did not load");   // the last photos stay
     const photos = xml.split(/<item[\s>]/).slice(1).map(s => {
       const [, path, id] = s.match(IMG) || [];
-      return { url: "https://i.pinimg.com/736x/" + path, turn: turns[id], at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0 };
+      return { url: "https://i.pinimg.com/736x/" + path, turn: id && (turns[id] ?? NEW_PIN), at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0 };
     }).filter(p => isWide(p.turn)).sort((a, b) => b.at - a.at);
     if (!photos.length) throw new Error("No landscape pins in the Pinterest board feed");
     ctx.state.photos = photos;

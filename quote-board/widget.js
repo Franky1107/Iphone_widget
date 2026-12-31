@@ -38,6 +38,7 @@ const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the lis
 const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
 // In the list: 90 or -90 is a sideways pin, "landscape" one that was saved wide, 0 any other
 const isWide = v => v === "landscape" || Math.abs(v) === 90;
+const NEW_PIN = -90;         // a pin that is not in the list yet: nearly all on this board lie this way. The list corrects the others
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
 const READY = 8;             // all pins take turns, but a widget holds at most 8 pictures at once: the one that shows and the next 7
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
@@ -154,15 +155,15 @@ widget = {
       if (img && !seen.has(img)) { seen.add(img); items.push({ at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0, img: img.replace(/\/\d+x\//, "/736x/"), link: PIN_PAGE.test(link) ? link : BOARD }); }
     }
     if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
-    const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
+    const turns = (await list) ?? ctx.state.turns ?? KNOWN, turnOf = x => turns[idOf(x.img)] ?? NEW_PIN;
     items.sort((a, b) => b.at - a.at);   // the feed is not in date order
-    const own = items.filter(wide), kept = own.length ? own : items;   // with no landscape pin on the board: any pin
+    const own = items.filter(x => isWide(turnOf(x))), kept = own.length ? own : items;   // with no landscape pin on the board: any pin
     const today = (await daily)?.[0], batch = await more;
     if (goodQuote(today)) { ctx.state.daily = { day: today.date ?? quoteDay(ctx.now), ...quoteOf(today) }; ctx.state.shown = null; ctx.state.quoteSkip = 0; }   // a new day starts with its own quote
     if (Array.isArray(batch) && batch.some(goodQuote)) await storage.set("more", batch.filter(goodQuote).slice(0, 50).map(quoteOf));
     ctx.state.pins = kept.map(x => x.img);
     ctx.state.links = kept.map(x => x.link);
-    ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
+    ctx.state.turns = Object.fromEntries(items.map(x => [idOf(x.img), turnOf(x)]));
   },
   actions: {
     // both only move on among what is saved, with no fetch: on the Home Screen a tap that loads from the web opens the app instead
