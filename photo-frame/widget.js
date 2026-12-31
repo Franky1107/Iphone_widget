@@ -1,5 +1,5 @@
 // Photo frame: the landscape pins of a public Pinterest board, a new one every hour, edge to edge, with a small next button.
-const HOUR = 3600000, MAX_PINS = 8;
+const HOUR = 3600000;
 const off = now => new Date(now).getTimezoneOffset() * 60000;
 const slotOf = now => Math.floor((now - off(now)) / HOUR);   // local hour number: the photo changes on the hour
 const startOf = (slot, now) => slot * HOUR + off(now);
@@ -24,7 +24,7 @@ widget = {
     const photos = xml.split(/<item[\s>]/).slice(1).map(s => {
       const [, path, id] = s.match(IMG) || [];
       return { url: "https://i.pinimg.com/736x/" + path, turn: turns[id], at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0 };
-    }).filter(p => isWide(p.turn)).sort((a, b) => b.at - a.at).slice(0, MAX_PINS);
+    }).filter(p => isWide(p.turn)).sort((a, b) => b.at - a.at);
     if (!photos.length) throw new Error("No landscape pins in the Pinterest board feed");
     ctx.state.photos = photos;
   },

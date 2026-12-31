@@ -39,7 +39,7 @@ const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
 // In the list: 90 or -90 is a sideways pin, "landscape" one that was saved wide, 0 any other
 const isWide = v => v === "landscape" || Math.abs(v) === 90;
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
-const MAX_PINS = 8;          // shortcut: only the 8 newest landscape pins rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
+const READY = 8;             // all pins take turns, but a widget holds at most 8 pictures at once: the one that shows and the next 7
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
 const PIN_PAGE = /^https:\/\/([a-z]+\.)?pinterest\.com\/[^\s<>"]*$/;   // a tap opens only Pinterest addresses from the feed
 // Short quotes for small
@@ -156,7 +156,7 @@ widget = {
     if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
     const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
     items.sort((a, b) => b.at - a.at);   // the feed is not in date order
-    const own = items.filter(wide), kept = (own.length ? own : items).slice(0, MAX_PINS);   // with no landscape pin on the board: any pin
+    const own = items.filter(wide), kept = own.length ? own : items;   // with no landscape pin on the board: any pin
     const today = (await daily)?.[0], batch = await more;
     if (goodQuote(today)) { ctx.state.daily = { day: today.date ?? quoteDay(ctx.now), ...quoteOf(today) }; ctx.state.shown = null; ctx.state.quoteSkip = 0; }   // a new day starts with its own quote
     if (Array.isArray(batch) && batch.some(goodQuote)) await storage.set("more", batch.filter(goodQuote).slice(0, 50).map(quoteOf));
@@ -172,10 +172,10 @@ widget = {
     },
     nextPin(ctx) { ctx.state.skip = (ctx.state.skip | 0) + 1; },
   },
-  // 1 picture for each 15-minute slot, 3 hours ahead; a reload every hour renews them
+  // 1 picture for each 15-minute slot, 1 hour 45 minutes ahead; a reload every hour renews them
   timeline(ctx) {
     const first = (Math.floor(ctx.now / SLOT_MS) + 1) * SLOT_MS;
-    return Array.from({ length: 12 }, (_, i) => ({ at: first + i * SLOT_MS + 1000, state: {} }));
+    return Array.from({ length: READY - 1 }, (_, i) => ({ at: first + i * SLOT_MS + 1000, state: {} }));
   },
   render(ctx) {
     const f = ctx.family, zone = ctx.timeZone, W = ctx.width, H = ctx.height, turns = ctx.state.turns ?? KNOWN;

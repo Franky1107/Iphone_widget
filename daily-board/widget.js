@@ -39,7 +39,7 @@ const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
 // In the list: 90 or -90 is a sideways pin, "landscape" one that was saved wide, 0 any other
 const isWide = v => v === "landscape" || Math.abs(v) === 90;
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
-const MAX_PINS = 8;          // shortcut: only the 8 newest portrait pins rotate, to stay in the widget's memory; raise if iOS keeps it alive with more
+const READY = 8;             // all pins take turns, but a widget holds at most 8 pictures at once: the one that shows and the next 7
 const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
 // Big quotes go in the large sizes, which have room for them
 const BIG = [
@@ -106,7 +106,7 @@ widget = {
     }
     if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
     const turns = (await list) ?? ctx.state.turns ?? KNOWN, wide = x => isWide(turns[idOf(x.img)]);
-    const kept = items.filter(x => !wide(x)).sort((a, b) => b.at - a.at).slice(0, MAX_PINS);   // the feed is not in date order
+    const kept = items.filter(x => !wide(x)).sort((a, b) => b.at - a.at);   // the feed is not in date order
     ctx.state.pins = kept.map(x => x.img);
     ctx.state.turns = Object.fromEntries(items.filter(wide).map(x => [idOf(x.img), turns[idOf(x.img)]]));
   },
@@ -116,10 +116,10 @@ widget = {
       ctx.state.skip = (ctx.state.skip | 0) + 1;
     },
   },
-  // 1 picture for each 15-minute slot, 3 hours ahead; a reload every hour renews them
+  // 1 picture for each 15-minute slot, 1 hour 45 minutes ahead; a reload every hour renews them
   timeline(ctx) {
     const first = (Math.floor(ctx.now / SLOT_MS) + 1) * SLOT_MS;
-    return Array.from({ length: 12 }, (_, i) => ({ at: first + i * SLOT_MS + 1000, state: {} }));
+    return Array.from({ length: READY - 1 }, (_, i) => ({ at: first + i * SLOT_MS + 1000, state: {} }));
   },
   render(ctx) {
     const f = ctx.family, zone = ctx.timeZone, today = dayOf(ctx.now, zone), hour = hourIn(ctx.now, zone), pi = partIndex(hour), p = PARTS[pi];
@@ -133,7 +133,7 @@ widget = {
     const pin = at >= 0 ? pins[at] : null;
     const slot = quoteSlot(today, hour), [big, bigWho] = pick(BIG, slot);
     const weekday = sayDay(today, ctx.locale, { weekday: "long" });
-    const greeting = (font, o) => t(p.emoji + " " + p.greet + ", " + NAME, font, "semibold", { ...LEFT, ...o });
+    const greeting = (font, o) => t(p.emoji + " " + p.greet + ", " + NAME, font, "semibold", { minScale: 0.8, ...LEFT, ...o });
     const col = { align: "leading", spacing: 0, padding: 20, ...FULL, shadow: { color: "#000000", radius: 4, x: 0, y: 0 } }, gap = n => Spacer({ minLength: n });
     const side = Math.round(ctx.width * 0.15) + 12, inside = (...kids) => VStack({ align: "leading", spacing: 0, ...LEFT, padding: { horizontal: side - 20 } }, ...kids);
     // Next: a solid round button, so that its whole circle takes the tap, not only the thin arrow lines
