@@ -1,5 +1,7 @@
 # Claude widgets: final version, 31 December 2026
 
+> **31 December 2026, later the same day: the user deleted all Claude widgets (Daily Board, Quote Board, Photo Frame and DSA Hoodie Run) to start again from scratch.** The artifact ids below no longer exist, so a new widget needs a new artifact. The code in the folders is the last live version, kept as a backup. Everything below is history: ask the user what still holds.
+
 Final code: commit `ccc21b3`. Any later change starts from here. Read this first in a new chat.
 
 ## Live widgets
