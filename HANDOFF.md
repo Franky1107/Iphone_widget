@@ -37,7 +37,8 @@ The live code is in the artifacts. Read the live `widget.js` and `widget.json` b
 
 New pins need no message from the user any more:
 - Quote Board and Photo Frame turn a pin that is not in the list -90 (`NEW_PIN`), since nearly all pins on the board "Landscape" lie that way. A value in the list always wins. Daily Board shows a pin that is not in the list as it was saved.
-- The Claude scheduled task "Pinterest pin check" (`trig_015M9k7ppAURESz7kgQJVDG6`, daily at 7:40 AM IST) looks at each new pin and adds its value to the list.
+- The -90 rule is the only automatic step (the user's choice, 31 December). The scheduled task "Pinterest pin check" is switched off: its one test run added nothing.
+- Pinterest's feed lists only about 24 entries, so on a bigger board the oldest pins drop out of the widgets.
 
 - https://in.pinterest.com/souravmallick90/portrait.rss
 - https://in.pinterest.com/souravmallick90/landscape.rss
