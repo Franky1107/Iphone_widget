@@ -1,14 +1,14 @@
 # Claude widgets: final version, 31 December 2026
 
-Final code: commit `e970dce`. Any later change starts from here. Read this first in a new chat.
+Final code: commit `ccc21b3`. Any later change starts from here. Read this first in a new chat.
 
 ## Live widgets
 
 | Widget | Artifact id | Final version | Code |
 | --- | --- | --- | --- |
 | Daily Board | `a992e6e3-c7c6-46cb-9eca-a7b3325769d2` | `1798715037-d815` | `daily-board/` |
-| Quote Board | `ac296790-39f7-4afb-8b62-3466752dc905` | `1798715038-c5e5` | `quote-board/` |
-| Photo Frame | `171e10cd-aaaf-4b2c-aceb-51cb55e6d7c6` | `1798715039-e732` | `photo-frame/` |
+| Quote Board | `ac296790-39f7-4afb-8b62-3466752dc905` | `1798731236-8b44` | `quote-board/` |
+| Photo Frame | `171e10cd-aaaf-4b2c-aceb-51cb55e6d7c6` | `1798731237-bb82` | `photo-frame/` |
 
 The live code is in the artifacts. Read the live `widget.js` and `widget.json` before a change, update the same artifact (never make a second one), then copy both files here.
 
@@ -35,11 +35,15 @@ The live code is in the artifacts. Read the live `widget.js` and `widget.json` b
 
 "Check my new pins" means: look at new pins in both board feeds, then add those that are sideways or saved wide to `daily-board/rotations.json`. All three widgets read that file. Values are degrees clockwise (`90`, `-90`), or `"landscape"`. The hourly GitHub check is off, as there is no API key.
 
+New pins need no message from the user any more:
+- Quote Board and Photo Frame turn a pin that is not in the list -90 (`NEW_PIN`), since nearly all pins on the board "Landscape" lie that way. A value in the list always wins. Daily Board shows a pin that is not in the list as it was saved.
+- The Claude scheduled task "Pinterest pin check" (`trig_015M9k7ppAURESz7kgQJVDG6`, daily at 7:40 AM IST) looks at each new pin and adds its value to the list.
+
 - https://in.pinterest.com/souravmallick90/portrait.rss
 - https://in.pinterest.com/souravmallick90/landscape.rss
 
 ## Not checked on the iPhone yet
 
-- The rotation through all pins (31 December).
+- The rotation through all pins, and the -90 rule for new pins (31 December).
 - The hidden touch areas in Quote Board, most of all the empty right corner.
 - Daily Board without the Pinterest button.
