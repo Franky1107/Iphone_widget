@@ -1,20 +1,20 @@
-# Claude widgets: final version, 24 December 2026
+# Claude widgets: final version, 31 December 2026
 
-Final code: commit `da43528`. Any later change starts from here. Read this first in a new chat.
+Final code: commit `e970dce`. Any later change starts from here. Read this first in a new chat.
 
 ## Live widgets
 
 | Widget | Artifact id | Final version | Code |
 | --- | --- | --- | --- |
-| Daily Board | `a992e6e3-c7c6-46cb-9eca-a7b3325769d2` | `1798051876-141f` | `daily-board/` |
-| Quote Board | `ac296790-39f7-4afb-8b62-3466752dc905` | `1798051753-b88c` | `quote-board/` |
-| Photo Frame | `171e10cd-aaaf-4b2c-aceb-51cb55e6d7c6` | `1798050761-d598` | `photo-frame/` |
+| Daily Board | `a992e6e3-c7c6-46cb-9eca-a7b3325769d2` | `1798715037-d815` | `daily-board/` |
+| Quote Board | `ac296790-39f7-4afb-8b62-3466752dc905` | `1798715038-c5e5` | `quote-board/` |
+| Photo Frame | `171e10cd-aaaf-4b2c-aceb-51cb55e6d7c6` | `1798715039-e732` | `photo-frame/` |
 
 The live code is in the artifacts. Read the live `widget.js` and `widget.json` before a change, update the same artifact (never make a second one), then copy both files here.
 
 ## What each one does
 
-**All three:** no box, tint or see-through layer over the pins. The 8 newest pins that fit rotate.
+**All three:** no box, tint or see-through layer over the pins. All pins in the board's feed that fit rotate, newest first. A widget can hold at most 8 pictures at once, so `timeline` prepares only the pin that shows and the next 7 (Photo Frame: the next 2). Keep it that way.
 
 **Daily Board** (pins of the board "Portrait")
 - Greeting with the name and the date. The pin changes every 15 minutes, and an arrow shows the next pin (not in small).
@@ -40,5 +40,6 @@ The live code is in the artifacts. Read the live `widget.js` and `widget.json` b
 
 ## Not checked on the iPhone yet
 
+- The rotation through all pins (31 December).
 - The hidden touch areas in Quote Board, most of all the empty right corner.
 - Daily Board without the Pinterest button.
