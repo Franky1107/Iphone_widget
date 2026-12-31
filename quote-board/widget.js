@@ -28,21 +28,13 @@ const dayOf = (when, zone) => {
 const partsOf = day => { const d = new Date(day * DAY); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, n: d.getUTCDate(), weekday: d.getUTCDay() }; };
 const sayDay = (day, locale, options = { weekday: "short", month: "short", day: "numeric" }) => formatOf(locale, { ...options, timeZone: "UTC" }).format(new Date(day * DAY));
 
-// The person's public Pinterest board "Landscape"; the www address is the backup
-const BOARD = "https://in.pinterest.com/souravmallick90/landscape/";
-const FEED = "https://in.pinterest.com/souravmallick90/landscape.rss";
-const BACKUP = "https://www.pinterest.com/souravmallick90/landscape.rss";
-// How far each sideways pin is turned, by image id. New pins are added to this list by hand or by a GitHub job
-const TURNS = "https://raw.githubusercontent.com/Franky1107/Iphone_widget/main/daily-board/rotations.json";
-const KNOWN = { cb807b284c81594247c5e5a64f5082e0: -90 };   // used until the list has loaded
-const idOf = url => (String(url).match(/([0-9a-f]{32})\.jpg/) || [])[1];
-// In the list: 90 or -90 is a sideways pin, "landscape" one that was saved wide, 0 any other
-const isWide = v => v === "landscape" || Math.abs(v) === 90;
-const NEW_PIN = -90;         // a pin that is not in the list yet: nearly all on this board lie this way. The list corrects the others
+// The person's Google Apps Script: lists the pictures of the Drive folder "Quote Board Pins", newest first. With ?check=1 it copies new pins first
+const LIST = "PASTE_THE_WEB_APP_URL_HERE";
+const pictureOf = file => "https://lh3.googleusercontent.com/d/" + file + "=w800", pageOf = file => "https://drive.google.com/file/d/" + file + "/view";
+// Every picture is turned -90. One that lies another way gets its turn at the end of its name in Drive: "... 90.jpg" or "... 0.jpg"
+const turnOf = name => Number((String(name).match(/ (90|0)$/) || [0, -90])[1]);
 const SLOT_MS = 15 * 60000;  // the background moves to the next pin every 15 minutes
 const READY = 8;             // all pins take turns, but a widget holds at most 8 pictures at once: the one that shows and the next 7
-const IMG = /src=(?:"|&quot;)(https:\/\/i\.pinimg\.com\/[^"&\s]+)/;
-const PIN_PAGE = /^https:\/\/([a-z]+\.)?pinterest\.com\/[^\s<>"]*$/;   // a tap opens only Pinterest addresses from the feed
 // Short quotes for small
 const QUOTES = [
   ["Simplicity is prerequisite for reliability.", "Edsger Dijkstra"],
@@ -131,47 +123,40 @@ const quoteDay = now => new Date(now - 6 * 3600000).toISOString().slice(0, 10);
 const pick = (list, day) => list[(((day + QUOTE_SHIFT) % list.length) + list.length) % list.length];
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const pinIndex = (now, skip, n) => (Math.floor(now / SLOT_MS) + (skip | 0)) % n;   // which pin shows: the 15-minute slot, moved on by the taps
-// a quote that can show: medium holds 200 letters beside the buttons, and the site signs its error notes "zenquotes.io"
-const goodQuote = x => x?.q && x.a && x.a !== "zenquotes.io" && String(x.q).length <= 200;
+// a quote that can show: medium holds 160 letters between the buttons, and the site signs its error notes "zenquotes.io"
+const goodQuote = x => x?.q && x.a && x.a !== "zenquotes.io" && String(x.q).length <= 160;
 const quoteOf = x => ({ text: String(x.q).trim(), who: String(x.a).trim().slice(0, 60) });
+
+async function loadPins(ctx, url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("HTTP " + r.status + " for the Drive list");
+  const { pins } = await r.json();
+  if (!Array.isArray(pins)) throw new Error("The Drive list has another shape");   // the last pins stay
+  ctx.state.pins = pins.filter(x => /^[\w-]+$/.test(x?.file)).slice(0, 500).map(x => ({ file: x.file, turn: turnOf(x.pin) }));
+}
 
 widget = {
   layout: 2,
-  initialState: { pins: [], links: [], turns: KNOWN, daily: null, shown: null, skip: 0, quoteSkip: 0 },
+  initialState: { pins: [], daily: null, shown: null, skip: 0, quoteSkip: 0 },
   refreshMinutes: 60,
   async load(ctx) {
     // asked once for each day, as the site wants; with no answer the last quote stays until the next hour
     const get = url => fetch(url).then(x => (x.ok ? x.json() : null)).catch(() => null);
     const old = ctx.state.daily?.day !== quoteDay(ctx.now), daily = old ? get(DAILY) : null, more = old || !(await storage.get("more", [])).length ? get(MORE) : null;
-    const list = get(TURNS);   // no list: keep the last one
-    let r = await fetch(FEED).catch(() => null);
-    if (!r || !r.ok) r = await fetch(BACKUP);
-    if (!r.ok) throw new Error("HTTP " + r.status + " for Pinterest board feed: " + (await r.text()).slice(0, 200));
-    const xml = await r.text();
-    // each <item> holds the pin's page in <link> and its picture as <img src="https://i.pinimg.com/236x/...">
-    const seen = new Set(), items = [];
-    for (const s of xml.split(/<item[\s>]/).slice(1)) {
-      const img = (s.match(IMG) || [])[1], link = ((s.match(/<link>\s*([^<\s]+)\s*<\/link>/) || [])[1] || "").replace(/&amp;/g, "&");
-      if (img && !seen.has(img)) { seen.add(img); items.push({ at: Date.parse((s.match(/<pubDate>([^<]+)/) || [])[1]) || 0, img: img.replace(/\/\d+x\//, "/736x/"), link: PIN_PAGE.test(link) ? link : BOARD }); }
-    }
-    if (!items.length) throw new Error("No pins in the Pinterest board feed");   // the last pins stay
-    const turns = (await list) ?? ctx.state.turns ?? KNOWN, turnOf = x => turns[idOf(x.img)] ?? NEW_PIN;
-    items.sort((a, b) => b.at - a.at);   // the feed is not in date order
-    const own = items.filter(x => isWide(turnOf(x))), kept = own.length ? own : items;   // with no landscape pin on the board: any pin
+    await loadPins(ctx, LIST);
     const today = (await daily)?.[0], batch = await more;
     if (goodQuote(today)) { ctx.state.daily = { day: today.date ?? quoteDay(ctx.now), ...quoteOf(today) }; ctx.state.shown = null; ctx.state.quoteSkip = 0; }   // a new day starts with its own quote
     if (Array.isArray(batch) && batch.some(goodQuote)) await storage.set("more", batch.filter(goodQuote).slice(0, 50).map(quoteOf));
-    ctx.state.pins = kept.map(x => x.img);
-    ctx.state.links = kept.map(x => x.link);
-    ctx.state.turns = Object.fromEntries(items.map(x => [idOf(x.img), turnOf(x)]));
   },
   actions: {
-    // both only move on among what is saved, with no fetch: on the Home Screen a tap that loads from the web opens the app instead
+    // these two only move on among what is saved, with no fetch: on the Home Screen a tap that loads from the web opens the app instead
     async nextQuote(ctx) {
       const all = [ctx.state.daily, ...(await storage.get("more", []))], n = ctx.state.quoteSkip = (ctx.state.quoteSkip | 0) + 1;
       if (ctx.state.daily) ctx.state.shown = all[n % all.length];
     },
     nextPin(ctx) { ctx.state.skip = (ctx.state.skip | 0) + 1; },
+    // copies new pins from Pinterest to Drive now. If that takes too long, the next hourly load brings them
+    async checkPins(ctx) { await loadPins(ctx, LIST + "?check=1").catch(() => {}); },
   },
   // 1 picture for each 15-minute slot, 1 hour 45 minutes ahead; a reload every hour renews them
   timeline(ctx) {
@@ -179,28 +164,28 @@ widget = {
     return Array.from({ length: READY - 1 }, (_, i) => ({ at: first + i * SLOT_MS + 1000, state: {} }));
   },
   render(ctx) {
-    const f = ctx.family, zone = ctx.timeZone, W = ctx.width, H = ctx.height, turns = ctx.state.turns ?? KNOWN;
+    const f = ctx.family, zone = ctx.timeZone, W = ctx.width, H = ctx.height;
     const pins = Array.isArray(ctx.state.pins) ? ctx.state.pins : [], at = pins.length ? pinIndex(ctx.now, ctx.state.skip, pins.length) : -1;
-    const pin = at >= 0 ? pins[at] : null, turn = pin ? turns[idOf(pin)] : 0, link = (ctx.state.links ?? [])[at];
+    const { file, turn } = pins[at] ?? {}, pin = file ? pictureOf(file) : null;
     const { t, second, root } = system({ ground: "#1B2540", ink: "#FFFFFF", gray: "#FFFFFF", accent: "#FFFFFF" });
     const { padding: _p, ...look } = root;
     // small has no room for a long quote, so it keeps the short ones
     const web = f === "small" ? null : ctx.state.shown ?? ctx.state.daily, day = dayOf(ctx.now, zone);
     const [quote, who] = web ? [web.text, web.who] : f === "small" ? pick(QUOTES, day) : pick(BIG, day + (ctx.state.quoteSkip | 0));
-    // the pin fills every size edge to edge; one that was saved sideways is turned upright first
+    // the pin fills every size edge to edge; turned upright first
     const picture = Math.abs(turn) === 90
-      ? Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Pinterest pin" })
-      : Image(pin, { mode: "fill", width: W, height: H, label: "Pinterest pin" });
+      ? Image(pin, { mode: "fill", width: H, height: W, rotation: turn, margin: { horizontal: (W - H) / 2, vertical: (H - W) / 2 }, label: "Saved pin" })
+      : Image(pin, { mode: "fill", width: W, height: H, label: "Saved pin" });
     // as large as the quote's length allows
-    const size = f === "small" ? 15 : quote.length > 150 ? 13 : quote.length > 100 ? 15 : quote.length > 80 ? 17 : quote.length > 28 ? 20 : 28;
+    const size = f === "small" ? 15 : quote.length > 150 ? 13 : quote.length > 100 ? 15 : quote.length > 60 ? 17 : quote.length > 28 ? 20 : 28;
     // no box and no tint: 2 dark shadows around the words, one in the other, keep them readable on bright pins
     const shadow = { color: "#000000", radius: 4, x: 0, y: 0 };
-    // a tap on the quote opens the pin on show in the Pinterest app
+    // a tap on the quote opens the picture on show in Drive, where it can be deleted
     // buttons with no look of their own: 0.2% black, since a fully clear fill may take no tap.
     const button = (action, label, props, ...inner) => Button({ action, label, height: 36, background: { color: "#000000", opacity: 0.002 }, ...props }, ...inner);
     const author = second(who, f === "small" ? 13 : 14, { lineLimit: f === "small" ? 1 : 2, lineGap: 0, minScale: 0.7, ...LEFT });
     const words = VStack({ align: "leading", spacing: 0, ...LEFT, shadow }, VStack({ align: "leading", spacing: f === "small" ? 0 : 6, ...LEFT, shadow },
-      Link(typeof link === "string" && PIN_PAGE.test(link) ? link : BOARD, t(quote, size, "semibold", { lineLimit: 8, lineGap: size > 15 ? 3 : 0, minScale: 0.8, accentable: true, minHeight: 32, ...LEFT })),
+      Link(file ? pageOf(file) : "https://drive.google.com/", t(quote, size, "semibold", { lineLimit: 8, lineGap: size > 15 ? 3 : 0, minScale: 0.8, accentable: true, minHeight: 32, ...LEFT })),
       // left: the author's name changes the quote. Right: the empty corner changes the picture
       f === "small" ? author : HStack({ spacing: 8, height: 36, align: "top", ...LEFT },
         button("nextQuote", "Next quote", { width: Math.round((W - 40) * 0.42) }, VStack({ height: 36, padding: { bottom: 4 }, ...LEFT }, author)),
@@ -208,8 +193,10 @@ widget = {
         button("nextPin", "Next picture", { maxWidth: "infinity", hidden: pins.length < 2 }, Rectangle({ fill: { color: "#000000", opacity: 0.002 }, maxWidth: "infinity", height: 36 })))));
     return ZStack({ ...look, design: "rounded", fullBleed: true, padding: 0, align: "bottomLeading" },
       pin ? ZStack({ width: W, height: H, align: "center" }, picture) : null,
-      VStack({ align: "leading", spacing: 0, padding: { top: 12, horizontal: 20, bottom: f === "small" ? 20 : 8 }, ...FULL, frameAlign: "bottomLeading" }, words));
+      VStack({ align: "leading", spacing: 0, padding: { top: 12, horizontal: 20, bottom: f === "small" ? 20 : 8 }, ...FULL, frameAlign: "bottomLeading" }, words),
+      // the empty top left corner looks for new pins
+      f === "small" ? null : VStack({ spacing: 0, padding: 8, ...FULL, frameAlign: "topLeading" }, button("checkPins", "Look for new pins", { width: 80, height: 32 }, Rectangle({ fill: { color: "#000000", opacity: 0.002 }, width: 80, height: 32 }))));
   },
   extraWide: ctx => widget.render(ctx),
-  leftOut: { small: ["nextQuote", "nextPin"] },   // no room there beside the quote
+  leftOut: { small: ["nextQuote", "nextPin", "checkPins"] },   // no room there beside the quote
 };

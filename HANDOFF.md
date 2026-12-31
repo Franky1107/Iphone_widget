@@ -2,6 +2,15 @@
 
 > **31 December 2026, later the same day: the user deleted all Claude widgets (Daily Board, Quote Board, Photo Frame and DSA Hoodie Run) to start again from scratch.** The artifact ids below no longer exist, so a new widget needs a new artifact. The code in the folders is the last live version, kept as a backup. Everything below is history: ask the user what still holds.
 
+## Quote Board, the new one (31 December 2026)
+
+- Artifact `552002d2-d3c9-4a5a-937a-1c2336ab4e41`, version `1798734184-1836`. Read the live files before a change and update the same artifact.
+- `quote-board/QuoteBoardPins.gs` runs in the user's Google Apps Script. Every 12 hours it copies the pins of the board "Landscape" into the Drive folder "Quote Board Pins" and it lists them for the widget. A picture that the user deletes from the folder stays away.
+- Every picture is turned -90. If one lies another way, its name in Drive gets " 90" or " 0" at the end, before ".jpg". `rotations.json` is no longer used.
+- 3 hidden touch areas (not in small): the name changes the quote, the bottom right corner changes the picture, the top left corner copies new pins at once. A tap on the quote opens the picture in Drive.
+- The script's web app link is left out of this public repo (`PASTE_THE_WEB_APP_URL_HERE` in `widget.js`). It is in the live widget.
+- Not checked on the iPhone yet: the pictures from Drive and the hidden top left corner, whose tap may open the Claude app.
+
 Final code: commit `ccc21b3`. Any later change starts from here. Read this first in a new chat.
 
 ## Live widgets
