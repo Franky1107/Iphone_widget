@@ -31,6 +31,30 @@ The live code is in the artifacts. Read the live `widget.js` and `widget.json` b
 **Photo Frame** (pins of the board "Landscape")
 - Only the pin, changing every hour, with a next button.
 
+## One chat per widget
+
+The user works on each widget in its own chat (from 31 December 2026). In a widget's chat, change only that widget. Pull this repo and read the live files first, since another chat may have changed something. Then update that widget's row above and its part below.
+
+Shared by more than one widget, so say so before a change: `daily-board/rotations.json` (all three) and the Google Drive script and folder (Photo Frame and Quote Board).
+
+**Daily Board:** no open work.
+
+**Photo Frame:** next is the Google Drive plan below. It is planned, not built: wait until the user says "let's build".
+
+**Quote Board:** reads the same Drive folder, but only after the user has confirmed on the iPhone that Photo Frame looks right.
+
+### Google Drive plan
+
+- Why: the Pinterest feed lists only about 24 entries, and the user wants all saved pins to stay.
+- A Google Apps Script in the user's account copies new pins of the board "Landscape" into a Drive folder every 12 hours (the user's choice), and by hand with Run. The user pastes it into script.google.com and allows it. A web app link gives the widget the list of files.
+- The folder is shared as "Anyone with the link can view". A private folder does not work: a widget with a connector may not load pictures.
+- Each file is named after its image id, so the values in `rotations.json` still apply. A picture that is not in the list is turned -90.
+- The script remembers what it has copied, so a picture that the user deletes from the folder does not come back.
+- Copy these 3 pins at the start, as they have dropped out of the feed: `63e26fc8af6314a01bf28dd2fef99753`, `ea6c0fff28ece8eeb015eae54831a52f` (needs 90), `e0fe2e76e5467691c3fe44dd81e76f11`. Picture address: `https://i.pinimg.com/736x/63/e2/6f/<id>.jpg`, where the folders are the first 6 characters of the id.
+- Photo Frame also gets a refresh button that makes the script check at once, at most once a minute. Open: visible (icon beside the arrow) or hidden (empty top left corner, suggested). A tap that needs the web may open the Claude app: check on the iPhone.
+- This repo is public. Ask the user before saving the script's link in it.
+- Tested on 31 December: Google's servers can read the board's feed (through a Google Sheet), and `https://lh3.googleusercontent.com/d/<file id>=w1000` shows a shared Drive picture without signing in (`https://drive.google.com/thumbnail?id=<file id>&sz=w1000` redirects to it). This link type is not official. Not tested: the script downloading the picture files, and Drive pictures in a widget on the iPhone.
+
 ## New pins
 
 "Check my new pins" means: look at new pins in both board feeds, then add those that are sideways or saved wide to `daily-board/rotations.json`. All three widgets read that file. Values are degrees clockwise (`90`, `-90`), or `"landscape"`. The hourly GitHub check is off, as there is no API key.
